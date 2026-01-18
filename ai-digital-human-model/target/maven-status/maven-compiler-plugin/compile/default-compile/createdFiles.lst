@@ -1,0 +1,5 @@
+com\ai\digital\dto\user\SysUserResponse.class
+com\ai\digital\entity\order\Order.class
+com\ai\digital\entity\user\SysUser.class
+com\ai\digital\dto\user\SysUserRequest.class
+com\ai\digital\dto\order\OrderResponse.class

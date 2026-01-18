@@ -32,7 +32,7 @@ public class SysUserController {
 
     // 初始化测试数据
     @GetMapping("/init")
-    public String initData(@RequestParam(defaultValue = "10000") int max) {
+    public ResultResponse<String> initData(@RequestParam(defaultValue = "10000") int max) {
         List<SysUser> insertList = Lists.newArrayList();
         for (int i = 1; i <= max; i++) {
             String username = "user" + i;
@@ -51,7 +51,7 @@ public class SysUserController {
             sysUserService.saveBatch(x);
         });
         log.info("数据初始化成功,一共初始化了{}条用户数据", max);
-        return "数据初始化成功,一共初始化了" + max + "条用户数据";
+        return ResultResponse.success("数据初始化成功,一共初始化了" + max + "条用户数据");
     }
 
 
