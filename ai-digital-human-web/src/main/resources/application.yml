@@ -1,0 +1,155 @@
+# 指定运行端口
+server:
+  port: 80 #初始化默认端口,一般会用到其他版本的端口
+  tomcat:
+    uri-encoding: UTF-8
+    max-connections: 60000
+    maxHeaderSize: 8192
+    connection-timeout: 30000
+    accept-count: 1024
+    threads:
+      max: 1024
+      min-spare: 20
+    max-http-form-post-size: 10MB
+    max-swallow-size: 10MB
+  servlet:
+    context-path: /
+
+ZHIPU_API_KEY: d7b8006f3b822b9634b443658fe93349.LAnwD2Tk7PjGltFO
+ZHIPU_API_URL: https://open.bigmodel.cn/api/paas/v4/chat/completions
+
+# 指定服务名称
+spring:
+  application:
+    name: ai-digital-human
+  threads:
+    virtual:
+      enabled: true
+  profiles:
+    active: dev
+  http:
+    encoding:
+      charset: UTF-8
+      force: true
+      enable: true
+  main:
+   allow-bean-definition-overriding: true
+
+  datasource:
+    primary:
+      type: com.alibaba.druid.pool.DruidDataSource
+      #文件模式 druid
+      url: jdbc:h2:file:./data/user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false
+      #文件模式
+      #jdbc-url: jdbc:h2:file:./data/user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false
+      # 内存模式
+      #jdbc-url: jdbc:h2:mem:user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false
+      username: sa
+      password: ""
+      driver-class-name: org.h2.Driver
+
+      # Druid 连接池常用参数
+      initial-size: 1          # 初始化连接数
+      min-idle: 1              # 最小空闲连接数
+      max-active: 20           # 最大连接数
+      max-wait: 60000          # 获取连接最大等待时间（ms）
+      time-between-eviction-runs-millis: 60000
+      min-evictable-idle-time-millis: 300000
+      validation-query: SELECT 1
+      test-while-idle: true
+      test-on-borrow: false
+      test-on-return: false
+      pool-prepared-statements: true
+      max-pool-prepared-statement-per-connection-size: 20
+      filters: stat,wall   # Druid 统计、SQL防火墙、日志
+
+
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+  ai:
+    openai:
+      base-url: https://api.deepseek.com/v1  # DeepSeek API 端点
+      api-key: sk-44e1364b95a44e50a2115d2c086afed7         # 从 DeepSeek 平台获取
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.7
+    dashscope:
+      api-key: sk-635df45afde34cb282f0f3219ccdb0aa
+    ollama:
+      base-url: http://localhost:11434 # 哦llama地址
+      chat:
+        model: deepseek-r1:7b # 模型
+        options:
+          temperature: 0.8 # 温度越高，回答越有创意
+          top-p: 0.9 # 数值越高，回答越多样
+          top-k: 100 # 数值越高，回答越多样
+
+
+# 必填：智谱 API Key
+zhipu:
+  api-key: ${ZHIPU_API_KEY}
+  api-url: ${ZHIPU_API_URL}
+
+# 切换实现：zhipu、deepseek、alibaba、qwen
+ai:
+  provider: qwen
+
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+management:
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+    # 使用nginx屏蔽
+    enabled-by-default: true
+  endpoint:
+    health:
+      show-details: ALWAYS
+      enabled: true
+    prometheus:
+      enabled: true
+  health:
+    db:
+      enabled: true
+    redis:
+      enabled: false
+    elasticsearch:
+      enabled: false
+    rabbit:
+      enabled: false
+
+
+
+
+logging:
+  config: classpath:logback-spring.xml
+  level:
+    com.baomidou.mybatisplus.core.mapper: debug
+    org.springframework.web.client: DEBUG
+    org.springframework.ai: DEBUG
+    org.springframework.ai.alibaba: DEBUG
+    com.ai.digital.mapper: DEBUG
+
