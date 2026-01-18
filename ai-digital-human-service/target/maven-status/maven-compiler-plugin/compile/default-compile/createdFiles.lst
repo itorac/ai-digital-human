@@ -1,5 +1,0 @@
-com\ai\digital\service\order\OrderService.class
-com\ai\digital\service\user\impl\SysUserServiceImpl.class
-com\ai\digital\mapper\primary\OrderMapper.class
-com\ai\digital\mapper\primary\SysUserMapper.class
-com\ai\digital\service\user\SysUserService.class
