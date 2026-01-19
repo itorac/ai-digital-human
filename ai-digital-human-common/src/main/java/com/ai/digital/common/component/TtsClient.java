@@ -16,12 +16,12 @@ import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Component
-public class OkHttpTtsClient {
+public class TtsClient {
 
     private final OkHttpClient httpClient;
     private final String ttsBaseUrl;
 
-    public OkHttpTtsClient(@Value("${tts.server.url:http://127.0.0.1:5001/tts}") String ttsBaseUrl) {
+    public TtsClient(@Value("${tts.server.url:http://127.0.0.1:5001/tts}") String ttsBaseUrl) {
         this.ttsBaseUrl = ttsBaseUrl;
         this.httpClient = new OkHttpClient.Builder()
                 .connectTimeout(120, TimeUnit.SECONDS)

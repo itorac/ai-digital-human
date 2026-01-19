@@ -2,10 +2,10 @@ package com.ai.digital.controller.tts;
 
 import cn.hutool.core.util.StrUtil;
 import com.ai.digital.common.component.AsrClient;
-import com.ai.digital.common.component.OkHttpTtsClient;
+import com.ai.digital.common.component.SadTalkerClient;
+import com.ai.digital.common.component.TtsClient;
 import com.ai.digital.common.response.ResultResponse;
 import com.ai.digital.dto.tts.TtsRequest;
-import com.ai.digital.service.tts.SadTalkerService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
@@ -21,7 +21,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
@@ -35,16 +34,14 @@ public class TtsController {
     private static final String VOICE = "zh-CN-XiaoxiaoNeural";
 
     @Autowired
-    private OkHttpTtsClient ttsClient;
-
-
-    @Autowired
-    private SadTalkerService sadTalkerService;
-
-
+    private TtsClient ttsClient;
 
     @Autowired
     private AsrClient asrClient;
+
+
+    @Autowired
+    private SadTalkerClient sadTalkerClient;
 
 
     /**
@@ -99,31 +96,6 @@ public class TtsController {
     }
 
 
-
-    @PostMapping("/generate-video")
-    public ResponseEntity<?> generateVideo(@RequestParam String text,
-                                           @RequestParam MultipartFile image) {
-        try {
-            // 保存上传的图片
-            String imagePath = "D:/temp/uploads/" + UUID.randomUUID() + ".jpg";
-            image.transferTo(Paths.get(imagePath));
-
-            // 输出视频路径
-            String videoPath = "D:/temp/videos/" + UUID.randomUUID() + ".mp4";
-
-            // 异步生成
-            CompletableFuture<String> future = sadTalkerService.generateVideo(text, imagePath, videoPath);
-
-            // 返回任务 ID（前端可轮询结果）
-            String taskId = UUID.randomUUID().toString();
-            // TODO: 将 future 存入 Map<String, CompletableFuture> 缓存
-
-            return ResponseEntity.ok(Map.of("taskId", taskId));
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body(e.getMessage());
-        }
-    }
-
     @GetMapping("/video/{taskId}")
     public ResponseEntity<Resource> getVideo(@PathVariable String taskId) throws MalformedURLException {
         String videoPath = "D:/temp/videos/xxx.mp4";
@@ -177,5 +149,17 @@ public class TtsController {
             return ResponseEntity.status(500).body(Map.of("error", result));
         }
         return ResponseEntity.ok(Map.of("text", result));
+    }
+
+
+    @PostMapping("/create-avatar")
+    public ResponseEntity<?> createAvatar(@RequestParam String text,
+                                          @RequestParam MultipartFile image) {
+        try {
+            String videoUrl = sadTalkerClient.generateVideo(text, image);
+            return ResponseEntity.ok(Map.of("video_url", videoUrl));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
+        }
     }
 }
