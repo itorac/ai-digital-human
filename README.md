@@ -66,8 +66,10 @@ python inference.py ^
 # cpu的版本
 conda activate sadtalker
 pip uninstall torch torchvision -y
-pip install torch==1.11.0+cu113 torchvision==0.11.3+cu113 -f https://download.pytorch.org/whl/torch_stable.html
+pip install torch==1.11.0+cu113 torchvision==0.11.3+cu113 --extra-index-url https://download.pytorch.org/whl/cu113
 pip install gfpgan basicsr  # 确保安装
+
+
 
 
 
