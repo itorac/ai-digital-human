@@ -44,7 +44,7 @@ public class TtsController {
                 ttsRequest.setText("你好,我是由SpringBoot调用的数字人！");
             }
             byte[] audio = ttsClient.generateAudio(ttsRequest.getText(), VOICE);
-            String filePath = AUDIO_SAVE_FILE + "/" + ttsRequest.getTitle() + ".mp3";
+            String filePath = AUDIO_SAVE_FILE + "/" + ttsRequest.getTitle() + ".wav";
             ttsClient.saveAudioToFile(audio, filePath);
             log.info("TTS 成功生成！");
             return ResultResponse.success("TTS 成功生成！路径:" + filePath);
@@ -68,7 +68,7 @@ public class TtsController {
         try {
             byte[] audio = ttsClient.generateAudio(text, VOICE);
             return ResponseEntity.ok()
-                    .header("Content-Disposition", "inline; filename=" + name + ".mp3")
+                    .header("Content-Disposition", "inline; filename=" + name + ".wav")
                     .body(audio);
         } catch (IOException e) {
             log.error("TTS生成失败:{}", e.getMessage());

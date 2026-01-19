@@ -55,8 +55,19 @@ conda activate sadtalker
 cd SadTalker
 
 
+python inference.py ^
+--driven_audio D:/tts_output/abc.mp3 ^
+--source_image D:/tts_output/abc.jpg ^
+--result_dir D:/tts_output ^
+--still ^
+--preprocess full
 
 
+# cpu的版本
+conda activate sadtalker
+pip uninstall torch torchvision -y
+pip install torch==1.11.0+cu113 torchvision==0.11.3+cu113 -f https://download.pytorch.org/whl/torch_stable.html
+pip install gfpgan basicsr  # 确保安装
 
 
 
