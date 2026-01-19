@@ -24,6 +24,7 @@
 5.注意事项
 
 ```
+http://127.0.0.1/tts/speak?text=%E4%BD%A0%E5%A5%BD
 
 # 安装 edge-tts
 conda create -n tts python=3.12 -y
