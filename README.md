@@ -24,4 +24,60 @@
 5.注意事项
 
 ```
+# 创建sadtalker环境
+conda create -n sadtalker python=3.9
+
+# 激活sadtalker环境
+conda activate sadtalker
+
+# 安装sadtalker需要的包
+conda install pytorch torchvision torchaudio pytorch-cuda=12.1 -c pytorch -c nvidia
+
+python -c "import torch; print(torch.cuda.is_available())"
+
+SadTalker 对 MP3 支持不稳定，推荐转成 WAV：
+方法：用 pydub 转换（在 sadtalker 环境中安装）
+pip install pydub ffmpeg-python
+
+pip install -r requirements.txt
+conda activate sadtalker
+cd SadTalker
+
+
+
+
+
+
+
+
+
+
+# 创建Whisper环境
+conda create -n asr python=3.10 -y
+conda activate asr
+
+# 安装 PyTorch（根据你的 CUDA）
+conda install pytorch torchvision torchaudio pytorch-cuda=12.1 -c pytorch -c nvidia
+
+python -c "import torch; print(torch.cuda.is_available())"
+
+# 安装 Whisper
+pip install openai-whisper
+
+# 设置 Hugging Face 镜像（关键！）
+set HF_ENDPOINT=https://hf-mirror.com  # Windows CMD
+或
+export HF_ENDPOINT=https://hf-mirror.com  # Linux/macOS
+
+# 安装
+pip install faster-whisper
+
+也可以直接用
+pip install faster-whisper
+
+为什么用 faster-whisper 而不是 openai-whisper？
+速度更快（支持 batch、量化）
+中文断句更好
+支持 device="cuda" 显式指定 GPU
+
 ```
