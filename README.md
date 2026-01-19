@@ -24,6 +24,16 @@
 5.注意事项
 
 ```
+
+# 安装 edge-tts
+conda create -n tts python=3.12 -y
+conda activate tts
+pip install edge-tts
+
+pip show edge-tts
+
+
+
 # 创建sadtalker环境
 conda create -n sadtalker python=3.9
 
