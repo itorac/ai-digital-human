@@ -4,12 +4,23 @@ import cn.hutool.core.util.StrUtil;
 import com.ai.digital.common.component.OkHttpTtsClient;
 import com.ai.digital.common.response.ResultResponse;
 import com.ai.digital.dto.tts.TtsRequest;
+import com.ai.digital.service.tts.SadTalkerService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.MalformedURLException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @RestController
@@ -23,6 +34,10 @@ public class TtsController {
 
     @Autowired
     private OkHttpTtsClient ttsClient;
+
+
+    @Autowired
+    private SadTalkerService sadTalkerService;
 
 
     /**
@@ -74,5 +89,41 @@ public class TtsController {
             log.error("TTS生成失败:{}", e.getMessage());
             return ResponseEntity.status(500).build();
         }
+    }
+
+
+
+    @PostMapping("/generate-video")
+    public ResponseEntity<?> generateVideo(@RequestParam String text,
+                                           @RequestParam MultipartFile image) {
+        try {
+            // 保存上传的图片
+            String imagePath = "D:/temp/uploads/" + UUID.randomUUID() + ".jpg";
+            image.transferTo(Paths.get(imagePath));
+
+            // 输出视频路径
+            String videoPath = "D:/temp/videos/" + UUID.randomUUID() + ".mp4";
+
+            // 异步生成
+            CompletableFuture<String> future = sadTalkerService.generateVideo(text, imagePath, videoPath);
+
+            // 返回任务 ID（前端可轮询结果）
+            String taskId = UUID.randomUUID().toString();
+            // TODO: 将 future 存入 Map<String, CompletableFuture> 缓存
+
+            return ResponseEntity.ok(Map.of("taskId", taskId));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
+    @GetMapping("/video/{taskId}")
+    public ResponseEntity<Resource> getVideo(@PathVariable String taskId) throws MalformedURLException {
+        String videoPath = "D:/temp/videos/xxx.mp4";
+        Path path = Paths.get(videoPath);
+        Resource resource = new UrlResource(path.toUri());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(resource);
     }
 }
