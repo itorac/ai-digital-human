@@ -103,10 +103,21 @@ pip install faster-whisper
 
 也可以直接用
 pip install faster-whisper
+pip install faster-whisper[cli]
 
 为什么用 faster-whisper 而不是 openai-whisper？
 速度更快（支持 batch、量化）
 中文断句更好
 支持 device="cuda" 显式指定 GPU
+
+conda activate asr
+conda uninstall ffmpeg -y
+conda install -c conda-forge ffmpeg -y
+
+python -m whisper "D:\tts_output\abc.wav" --model small --language zh --output_dir D:\tts_output
+
+python transcribe.py "input.wav" "output.txt"
+
+faster-whisper "D:\tts_output\abc.wav" --model small --language zh --output_dir D:\tts_output
 
 ```
