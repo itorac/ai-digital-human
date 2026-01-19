@@ -107,7 +107,6 @@ public class TtsController {
     }
 
 
-
     @PostMapping("/transcribe")
     public ResponseEntity<?> transcribe(@RequestParam("audio") MultipartFile audio) {
         try {
@@ -124,7 +123,6 @@ public class TtsController {
     @PostMapping("/transcribe-async")
     public ResponseEntity<?> transcribeAsync(@RequestParam("audio") MultipartFile audio) {
         String taskId = UUID.randomUUID().toString();
-
         // 提交异步任务
         asrClient.transcribeAsync(audio)
                 .thenAccept(result -> taskResults.put(taskId, result)) // 成功时存结果
@@ -132,7 +130,6 @@ public class TtsController {
                     taskResults.put(taskId, "ERROR: " + ex.getMessage()); // 失败时存错误
                     return null;
                 });
-
         // 立即返回任务 ID
         return ResponseEntity.accepted()
                 .body(Map.of("taskId", taskId, "status", "processing"));
@@ -140,26 +137,26 @@ public class TtsController {
 
     // 前端轮询这个接口查结果
     @GetMapping("/transcribe-result/{taskId}")
-    public ResponseEntity<?> getTranscribeResult(@PathVariable String taskId) {
+    public ResultResponse<?> getTranscribeResult(@PathVariable String taskId) {
         String result = taskResults.get(taskId);
         if (result == null) {
-            return ResponseEntity.status(404).body("Task not found or still processing");
+            return ResultResponse.fail(400, "Task not found or still processing");
         }
         if (result.startsWith("ERROR:")) {
-            return ResponseEntity.status(500).body(Map.of("error", result));
+            return ResultResponse.fail(500, result);
         }
-        return ResponseEntity.ok(Map.of("text", result));
+        return ResultResponse.success(Map.of("text", result));
     }
 
 
     @PostMapping("/create-avatar")
-    public ResponseEntity<?> createAvatar(@RequestParam String text,
-                                          @RequestParam MultipartFile image) {
+    public ResultResponse<Map<String, Object>> createAvatar(@RequestParam String text,
+                                                            @RequestParam MultipartFile image) {
         try {
             String videoUrl = sadTalkerClient.generateVideo(text, image);
-            return ResponseEntity.ok(Map.of("video_url", videoUrl));
+            return ResultResponse.success(Map.of("video_url", videoUrl));
         } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
+            return ResultResponse.fail(e.getMessage());
         }
     }
 }
