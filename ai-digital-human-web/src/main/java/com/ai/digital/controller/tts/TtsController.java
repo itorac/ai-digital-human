@@ -1,6 +1,7 @@
 package com.ai.digital.controller.tts;
 
 import cn.hutool.core.util.StrUtil;
+import com.ai.digital.common.component.AsrClient;
 import com.ai.digital.common.component.OkHttpTtsClient;
 import com.ai.digital.common.response.ResultResponse;
 import com.ai.digital.dto.tts.TtsRequest;
@@ -21,6 +22,7 @@ import java.nio.file.Paths;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @RestController
@@ -38,6 +40,11 @@ public class TtsController {
 
     @Autowired
     private SadTalkerService sadTalkerService;
+
+
+
+    @Autowired
+    private AsrClient asrClient;
 
 
     /**
@@ -125,5 +132,50 @@ public class TtsController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(resource);
+    }
+
+
+
+    @PostMapping("/transcribe")
+    public ResponseEntity<?> transcribe(@RequestParam("audio") MultipartFile audio) {
+        try {
+            String text = asrClient.transcribe(audio);
+            return ResponseEntity.ok(Map.of("text", text));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // 存储任务结果（生产环境建议用 Redis）
+    private final Map<String, String> taskResults = new ConcurrentHashMap<>();
+
+    @PostMapping("/transcribe-async")
+    public ResponseEntity<?> transcribeAsync(@RequestParam("audio") MultipartFile audio) {
+        String taskId = UUID.randomUUID().toString();
+
+        // 提交异步任务
+        asrClient.transcribeAsync(audio)
+                .thenAccept(result -> taskResults.put(taskId, result)) // 成功时存结果
+                .exceptionally(ex -> {
+                    taskResults.put(taskId, "ERROR: " + ex.getMessage()); // 失败时存错误
+                    return null;
+                });
+
+        // 立即返回任务 ID
+        return ResponseEntity.accepted()
+                .body(Map.of("taskId", taskId, "status", "processing"));
+    }
+
+    // 前端轮询这个接口查结果
+    @GetMapping("/transcribe-result/{taskId}")
+    public ResponseEntity<?> getTranscribeResult(@PathVariable String taskId) {
+        String result = taskResults.get(taskId);
+        if (result == null) {
+            return ResponseEntity.status(404).body("Task not found or still processing");
+        }
+        if (result.startsWith("ERROR:")) {
+            return ResponseEntity.status(500).body(Map.of("error", result));
+        }
+        return ResponseEntity.ok(Map.of("text", result));
     }
 }
