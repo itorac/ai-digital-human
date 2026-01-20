@@ -157,5 +157,8 @@ pip install fastapi uvicorn python-multipart
 conda activate wav2lip  # 激活你的环境
 python wav2lip_service.py
 
+python inference.py --checkpoint_path checkpoints/wav2lip_gan.pth --face D:\tts_output\abc.jpg --audio D:\tts_output\abc.wav --outfile d:/tts_output/abc_output.mp4
+
+python inference.py --checkpoint_path checkpoints/wav2lip_gan.pth --face D:\tts_output\abc.jpg --audio D:\tts_output\abc.wav --outfile d:/tts_output/abc_output.mp4 --resize_factor 2 --pads 0 20 0 0
 
 ```
