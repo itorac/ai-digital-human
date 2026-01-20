@@ -120,4 +120,31 @@ python transcribe.py "input.wav" "output.txt"
 
 faster-whisper "D:\tts_output\abc.wav" --model small --language zh --output_dir D:\tts_output
 
+
+
+# 安装Wav2Lip
+# Ubuntu/Debian
+sudo apt update && sudo apt install ffmpeg
+
+# CentOS/RHEL
+sudo yum install ffmpeg
+
+# macOS (用 Homebrew)
+brew install ffmpeg
+
+# Windows：从 https://www.gyan.dev/ffmpeg/builds/ 下载并添加到 PATH
+
+git clone https://github.com/Rudrabha/Wav2Lip.git
+cd Wav2Lip
+
+conda create -n wav2lip python=3.8 -y
+conda activate wav2lip
+
+pip install -r requirements.txt
+
+
+pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+查看你的 CUDA 版本：nvcc --version
+PyTorch 安装命令生成器：https://pytorch.org/get-started/locally/
+
 ```
