@@ -1,10 +1,7 @@
 package com.ai.digital.service.order;
-
 import com.ai.digital.entity.order.Order;
-import com.ai.digital.mapper.primary.OrderMapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.stereotype.Service;
+import com.baomidou.mybatisplus.extension.service.IService;
 
-@Service
-public class OrderService extends ServiceImpl<OrderMapper, Order> {
+
+public interface OrderService extends IService<Order> {
 }

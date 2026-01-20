@@ -1,4 +1,4 @@
-package com.ai.digital.common.component;
+package com.ai.digital.component;
 
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
@@ -76,7 +76,7 @@ public class AsrClient {
     }
 
     // 异步方法（带 @Async）
-    @Async("asrTaskExecutor") // 指定使用上面的线程池
+    @Async("taskExecutor") // 指定使用上面的线程池
     public CompletableFuture<String> transcribeAsync(MultipartFile audio) {
         try {
             String result = transcribe(audio); // 调用同步方法

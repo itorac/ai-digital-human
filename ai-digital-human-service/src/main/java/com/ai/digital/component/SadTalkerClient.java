@@ -1,4 +1,4 @@
-package com.ai.digital.common.component;
+package com.ai.digital.component;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

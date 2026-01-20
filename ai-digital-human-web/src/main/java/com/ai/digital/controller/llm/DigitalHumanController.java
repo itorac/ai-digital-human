@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 public class DigitalHumanController {
 
     @Autowired
-    private DigitalHumanService aiService;
+    private DigitalHumanService llmService;
 
     /**
      * ask
@@ -21,7 +21,7 @@ public class DigitalHumanController {
      */
     @GetMapping("/chat")
     public String ask(@RequestParam("prompt") String prompt) {
-        String answer = aiService.generateResponse(prompt);
-        return "Provider: " + aiService.getProvider() + "\nAnswer: " + answer;
+        String answer = llmService.generateResponse(prompt);
+        return "Provider: " + llmService.getProvider() + "\nAnswer: " + answer;
     }
 }

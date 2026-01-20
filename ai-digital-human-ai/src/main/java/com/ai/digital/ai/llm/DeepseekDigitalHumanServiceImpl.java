@@ -1,15 +1,17 @@
 package com.ai.digital.ai.llm;
+
 import com.ai.digital.api.DigitalHumanService;
+import com.ai.digital.common.exception.AiException;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
+import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
@@ -41,7 +43,23 @@ public class DeepseekDigitalHumanServiceImpl implements DigitalHumanService {
     }
 
     public String generateResponse(String prompt) {
-        // 构建请求 JSON
+        try {
+            return callDeepseekApi(prompt);
+        } catch (IOException e) {
+            log.error("DeepSeek API call failed", e);
+            throw new RuntimeException("Failed to call DeepSeek: " + e.getMessage(), e);
+        }
+    }
+
+
+    @Override
+    public Mono<String> generate(String prompt) {
+        return Mono.fromCallable(() -> callDeepseekApi(prompt))
+                .subscribeOn(Schedulers.boundedElastic())
+                .onErrorMap(e -> new AiException("Failed to generate with DeepSeek: " + e.getMessage(), e));
+    }
+
+    private String callDeepseekApi(String prompt) throws IOException {
         JSONObject requestJson = new JSONObject();
         requestJson.put("model", model);
         requestJson.put("messages", new Object[]{
@@ -50,47 +68,48 @@ public class DeepseekDigitalHumanServiceImpl implements DigitalHumanService {
                     put("content", prompt);
                 }}
         });
-        requestJson.put("max_tokens", 500);
+        requestJson.put("max_tokens", 1024);
         requestJson.put("stream", false);
-
 
         RequestBody body = RequestBody.create(
                 requestJson.toString(),
-                okhttp3.MediaType.parse("application/json")
+                MediaType.get("application/json; charset=utf-8")
         );
 
         Request request = new Request.Builder()
-                .url(apiUrl+"/chat/completions")
-                .addHeader("Authorization", "Bearer "+apiKey)
+                .url(apiUrl + "/chat/completions")
+                .addHeader("Authorization", "Bearer " + apiKey)
                 .addHeader("Content-Type", "application/json")
                 .post(body)
                 .build();
 
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) {
-                throw new IOException("Unexpected code " + response.code() + " : " + response.body().string());
+                String errorMsg = "HTTP " + response.code();
+                if (response.body() != null) {
+                    errorMsg += ": " + response.body().string();
+                }
+                throw new IOException(errorMsg);
             }
-            if(response.body()!=null) {
-                String respBody = response.body().string();
-                JSONObject respJson = JSON.parseObject(respBody);
 
-                // DeepSeek chat 返回 choices[0].message.content
-                return respJson.getJSONArray("choices")
-                        .getJSONObject(0)
-                        .getJSONObject("message")
-                        .getString("content");
+            if (response.body() == null) {
+                throw new IOException("Empty response body");
             }
-            return null;
-        } catch (IOException e) {
-            log.error(e.getMessage());
-            throw new RuntimeException(e);
+
+            String respBody = response.body().string();
+            JSONObject respJson = JSON.parseObject(respBody);
+
+            return respJson.getJSONArray("choices")
+                    .getJSONObject(0)
+                    .getJSONObject("message")
+                    .getString("content");
         }
     }
-
 
 
     @Override
     public String getProvider() {
         return "deepseek";
     }
+
 }

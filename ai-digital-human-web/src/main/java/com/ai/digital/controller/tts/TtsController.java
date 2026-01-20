@@ -1,9 +1,10 @@
 package com.ai.digital.controller.tts;
 
 import cn.hutool.core.util.StrUtil;
-import com.ai.digital.common.component.AsrClient;
-import com.ai.digital.common.component.SadTalkerClient;
-import com.ai.digital.common.component.TtsClient;
+import com.ai.digital.api.DigitalHumanService;
+import com.ai.digital.component.AsrClient;
+import com.ai.digital.component.SadTalkerClient;
+import com.ai.digital.component.TtsClient;
 import com.ai.digital.common.response.ResultResponse;
 import com.ai.digital.dto.tts.TtsRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,10 @@ public class TtsController {
 
     @Autowired
     private SadTalkerClient sadTalkerClient;
+
+
+    @Autowired
+    private DigitalHumanService llmService;
 
 
     /**
@@ -85,7 +90,9 @@ public class TtsController {
     @GetMapping(value = "/speak", produces = "audio/mpeg")
     public ResponseEntity<byte[]> speak(@RequestParam(defaultValue = "speech") String name, @RequestParam(defaultValue = "你好,我是由 Spring Boot 调用的数字人！") String text) {
         try {
-            byte[] audio = ttsClient.generateAudio(text, VOICE);
+            String answer = llmService.generateResponse(text);
+            log.info("answer----->:{}",answer);
+            byte[] audio = ttsClient.generateAudio(answer, VOICE);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "inline; filename=" + name + ".wav")
                     .body(audio);

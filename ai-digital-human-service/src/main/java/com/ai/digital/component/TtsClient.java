@@ -1,4 +1,4 @@
-package com.ai.digital.common.component;
+package com.ai.digital.component;
 
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;

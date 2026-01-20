@@ -1,4 +1,5 @@
 package com.ai.digital.ai.llm;
+
 import com.ai.digital.ai.dto.ZhipuChatRequest;
 import com.ai.digital.ai.dto.ZhipuChatResponse;
 import com.ai.digital.api.DigitalHumanService;
@@ -10,6 +11,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 @Slf4j
 @Service
@@ -29,26 +32,38 @@ public class ChatGlmDigitalHumanServiceImpl implements DigitalHumanService {
     }
 
 
-
     @Override
     public String generateResponse(String prompt) {
         try {
-            ZhipuChatRequest request = new ZhipuChatRequest(prompt);
-            var response = restClient
-                    .post()
-                    .uri(apiUrl)
-                    .body(request)
-                    .retrieve()
-                    .body(ZhipuChatResponse.class);
-
-            if (response != null) {
-                return response.getContent();
-            }
-            throw new AiException("Empty response from Zhipu API");
+            return callZhipuApi(prompt);
         } catch (Exception e) {
-            throw new AiException("Failed to call Zhipu via Alibaba-style client: " + e.getMessage());
+            throw new AiException("Failed to call Zhipu via Alibaba-style client: " + e.getMessage(), e);
         }
     }
+
+    @Override
+    public Mono<String> generate(String prompt) {
+        return Mono.fromCallable(() -> callZhipuApi(prompt))
+                .subscribeOn(Schedulers.boundedElastic())
+                .onErrorMap(e -> new AiException("Failed to call Zhipu via RestClient: " + e.getMessage(), e));
+    }
+
+
+    private String callZhipuApi(String prompt) {
+        ZhipuChatRequest request = new ZhipuChatRequest(prompt);
+        ZhipuChatResponse response = restClient
+                .post()
+                .uri(apiUrl)
+                .body(request)
+                .retrieve()
+                .body(ZhipuChatResponse.class);
+
+        if (response == null || response.getContent() == null) {
+            throw new AiException("Empty response from Zhipu API");
+        }
+        return response.getContent();
+    }
+
 
     @Override
     public String getProvider() {
