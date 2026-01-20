@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSONObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -15,7 +16,16 @@ import java.util.concurrent.TimeUnit;
 public class DeepSeekClient {
 
 
-    private static final String API_URL = "https://api.deepseek.com/v1/chat/completions";
+    @Value("${spring.ai.openai.base-url:https://api.deepseek.com/v1}")
+    private String apiUrl;
+
+    @Value("${spring.ai.openai.api-key:sk-726cf35d3e2946f2a3e2c2f78080eb0e}")
+    private String apiKey;
+
+    @Value("${spring.ai.openai.chat.options.model:deepseek-chat}")
+    private String model;
+
+
     private final OkHttpClient client;
 
     public DeepSeekClient() {
@@ -32,7 +42,7 @@ public class DeepSeekClient {
 
         // 构建请求 JSON
         JSONObject requestJson = new JSONObject();
-        requestJson.put("model", "deepseek-chat");
+        requestJson.put("model", model);
         requestJson.put("messages", new Object[]{
                 new JSONObject() {{
                     put("role", "user");
@@ -49,8 +59,8 @@ public class DeepSeekClient {
         );
 
         Request request = new Request.Builder()
-                .url(API_URL)
-                .addHeader("Authorization", "Bearer sk-726cf35d3e2946f2a3e2c2f78080eb0e")
+                .url(apiUrl)
+                .addHeader("Authorization", "Bearer "+apiKey)
                 .addHeader("Content-Type", "application/json")
                 .post(body)
                 .build();
