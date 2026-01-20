@@ -140,11 +140,14 @@ cd Wav2Lip
 conda create -n wav2lip python=3.8 -y
 conda activate wav2lip
 
-pip install -r requirements.txt
 
-
+# CUDA 11.8 示例
 pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-查看你的 CUDA 版本：nvcc --version
-PyTorch 安装命令生成器：https://pytorch.org/get-started/locally/
+
+
+#cpu版本
+pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+
+pip install -r requirements.txt
 
 ```
