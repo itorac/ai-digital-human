@@ -150,4 +150,12 @@ pip3 install torch torchvision torchaudio --index-url https://download.pytorch.o
 
 pip install -r requirements.txt
 
+
+pip install fastapi uvicorn python-multipart
+
+
+conda activate wav2lip  # 激活你的环境
+python wav2lip_service.py
+
+
 ```

@@ -6,6 +6,7 @@ import com.ai.digital.component.AsrClient;
 import com.ai.digital.component.SadTalkerClient;
 import com.ai.digital.component.TtsClient;
 import com.ai.digital.common.response.ResultResponse;
+import com.ai.digital.component.Wav2LipClient;
 import com.ai.digital.dto.tts.TtsRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +48,9 @@ public class TtsController {
 
     @Autowired
     private DigitalHumanService llmService;
+
+    @Autowired
+    private Wav2LipClient wav2LipClient;
 
 
     /**
@@ -164,6 +168,23 @@ public class TtsController {
             return ResultResponse.success(Map.of("video_url", videoUrl));
         } catch (Exception e) {
             return ResultResponse.fail(e.getMessage());
+        }
+    }
+
+
+
+    @PostMapping("/generate")
+    public ResponseEntity<?> generate(
+            @RequestParam("face") MultipartFile face,
+            @RequestParam("audio") MultipartFile audio) {
+        if (face.isEmpty() || audio.isEmpty()) {
+            return ResponseEntity.badRequest().body("Face and audio files are required.");
+        }
+        try {
+            String videoUrl = wav2LipClient.generateLipSync(face, audio);
+            return ResponseEntity.ok(Map.of("video_url", videoUrl));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error: " + e.getMessage());
         }
     }
 }
