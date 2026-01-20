@@ -46,7 +46,7 @@ public class ChapterServiceImpl extends ServiceImpl<ChapterMapper, Chapter> impl
         for (int i = prevChapters.size() - 1; i >= 0; i--) {
             Chapter c = prevChapters.get(i);
             String excerpt = (c.getContent() != null && c.getContent().length() > 100)
-                    ? c.getContent().substring(0, 100)
+                    ? c.getContent().substring(0, 500)
                     : (c.getContent() == null ? "" : c.getContent());
             sb.append("第").append(c.getChapterNumber()).append("章《").append(c.getTitle()).append("》：")
                     .append(excerpt).append("...\n");
