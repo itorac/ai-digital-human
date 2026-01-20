@@ -18,9 +18,6 @@ server:
       max-file-size: 50MB
       max-request-size: 50MB
 
-ZHIPU_API_KEY: d7b8006f3b822b9634b443658fe93349.LAnwD2Tk7PjGltFO
-ZHIPU_API_URL: https://open.bigmodel.cn/api/paas/v4/chat/completions
-
 # 指定服务名称
 spring:
   application:
@@ -98,6 +95,9 @@ spring:
           top-k: 100 # 数值越高，回答越多样
 
 
+ZHIPU_API_KEY: d7b8006f3b822b9634b443658fe93349.LAnwD2Tk7PjGltFO
+ZHIPU_API_URL: https://open.bigmodel.cn/api/paas/v4/chat/completions
+
 # 必填：智谱 API Key
 zhipu:
   api-key: ${ZHIPU_API_KEY}
@@ -105,7 +105,7 @@ zhipu:
 
 # 切换实现：zhipu、deepseek、alibaba、qwen
 ai:
-  provider: qwen
+  provider: deepseek
 
 
 mybatis-plus:
