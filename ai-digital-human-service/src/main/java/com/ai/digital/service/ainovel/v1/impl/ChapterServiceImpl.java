@@ -1,9 +1,9 @@
-package com.ai.digital.service.ainovel.impl;
+package com.ai.digital.service.ainovel.v1.impl;
 
 import com.ai.digital.api.DigitalHumanService;
-import com.ai.digital.entity.ainovel.Chapter;
-import com.ai.digital.mapper.ainovel.ChapterMapper;
-import com.ai.digital.service.ainovel.ChapterService;
+import com.ai.digital.entity.ainovel.v1.Chapter;
+import com.ai.digital.mapper.ainovel.v1.ChapterMapper;
+import com.ai.digital.service.ainovel.v1.ChapterService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

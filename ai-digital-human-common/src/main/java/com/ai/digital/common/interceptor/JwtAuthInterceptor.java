@@ -1,4 +1,5 @@
 package com.ai.digital.common.interceptor;
+
 import com.ai.digital.common.constants.Constants;
 import com.ai.digital.common.redis.RedisService;
 import com.ai.digital.common.utils.JWTUtils;
@@ -11,7 +12,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
+
 import java.io.PrintWriter;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -43,7 +47,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         try {
             Claims claims = JWTUtils.parse(token); // 返回解析后的 Claims
             String claimsSubject = claims.getSubject();
-            log.info("====>>>>>>>>>claimsSubject===={}",claimsSubject);
+            log.info("====>>>>>>>>>claimsSubject===={}", claimsSubject);
             String[] currentUserArray;
             String currentUserRedisKey;
             // 目前 sdg 与 pub-auth 的登录是两磁用户体系， 是通过 Jwt的subject 不同的 分隔符区分的，所以，需要在网关侧修改
@@ -55,7 +59,10 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
                 currentUserRedisKey = Constants.CURRENTUSER_KEY_PREFIX + currentUserArray[1];
             }
             if (redisService.hasKey(currentUserRedisKey)) {
+                MutableHttpServletRequest wrappedRequest = new MutableHttpServletRequest(request);
                 String currentUser = redisService.get(currentUserRedisKey).toString();
+                currentUser = URLEncoder.encode(currentUser, StandardCharsets.UTF_8);
+                wrappedRequest.addHeader(Constants.CURRENTUSERINFO, currentUser);
                 redisService.expire(currentUserRedisKey, tokenExpire, TimeUnit.SECONDS);
                 log.error(":::::JWT 认证 session 刷新currentUser:::::{}", currentUserRedisKey);
                 return true;
@@ -65,7 +72,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
                 return false;
             }
         } catch (Exception e) {
-            log.error("Invalid or expired e:{}  token:{}",e.getMessage(),token);
+            log.error("Invalid or expired e:{}  token:{}", e.getMessage(), token);
             sendErrorResponse(response, "Invalid or expired token:" + e.getMessage());
             return false;
         }

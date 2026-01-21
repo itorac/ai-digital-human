@@ -34,7 +34,7 @@ public class MyBatisPlusConfig {
         PaginationInnerInterceptor paginationInnerInterceptor= new PaginationInnerInterceptor(DbType.H2) {
             @Override
             public void beforeQuery(Executor executor, MappedStatement ms, Object parameter, RowBounds rowBounds, ResultHandler resultHandler, BoundSql boundSql) {
-                log.warn("beforeQuery called: {}", ms.getId());
+                //log.warn("beforeQuery called: {}", ms.getId());
                 super.beforeQuery(executor, ms, parameter, rowBounds, resultHandler, boundSql);
             }
         };

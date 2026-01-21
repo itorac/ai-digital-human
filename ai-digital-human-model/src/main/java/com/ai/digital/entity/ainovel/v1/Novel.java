@@ -1,4 +1,4 @@
-package com.ai.digital.entity.ainovel;
+package com.ai.digital.entity.ainovel.v1;
 
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;

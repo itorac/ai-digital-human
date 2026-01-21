@@ -1,8 +1,8 @@
-package com.ai.digital.service.ainovel.impl;
-import com.ai.digital.entity.ainovel.Novel;
-import com.ai.digital.mapper.ainovel.NovelMapper;
-import com.ai.digital.service.ainovel.ChapterService;
-import com.ai.digital.service.ainovel.NovelService;
+package com.ai.digital.service.ainovel.v1.impl;
+import com.ai.digital.entity.ainovel.v1.Novel;
+import com.ai.digital.mapper.ainovel.v1.NovelMapper;
+import com.ai.digital.service.ainovel.v1.ChapterService;
+import com.ai.digital.service.ainovel.v1.NovelService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;

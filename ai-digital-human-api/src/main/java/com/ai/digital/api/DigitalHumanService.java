@@ -11,4 +11,10 @@ public interface DigitalHumanService {
 
 
     Mono<String> generate(String prompt);
+
+
+    /**
+     * 返回 embedding 向量（JSON 数组字符串）
+     */
+    String embedding(String text);
 }

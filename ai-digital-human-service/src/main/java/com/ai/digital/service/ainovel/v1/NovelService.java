@@ -1,6 +1,6 @@
-package com.ai.digital.service.ainovel;
+package com.ai.digital.service.ainovel.v1;
 
-import com.ai.digital.entity.ainovel.Novel;
+import com.ai.digital.entity.ainovel.v1.Novel;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 

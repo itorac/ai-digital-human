@@ -33,7 +33,10 @@ public class Constants {
     public static final String SOURCEMODE_ADH = "adh";
 
 
-    public static final String CURRENTUSERINFO = "CURRENT_USER_INFO";
+    /**
+     * subject
+     */
+    public static final String CURRENTUSERINFO = "subject";
 
 
     /**

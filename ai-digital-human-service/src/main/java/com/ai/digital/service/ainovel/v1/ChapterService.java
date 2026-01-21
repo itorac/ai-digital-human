@@ -1,5 +1,5 @@
-package com.ai.digital.service.ainovel;
-import com.ai.digital.entity.ainovel.Chapter;
+package com.ai.digital.service.ainovel.v1;
+import com.ai.digital.entity.ainovel.v1.Chapter;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 

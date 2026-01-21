@@ -9,11 +9,13 @@ import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import org.apache.ibatis.session.ExecutorType;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.apache.ibatis.type.JdbcType;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -26,6 +28,17 @@ import java.util.Collections;
         sqlSessionFactoryRef = "primarySqlSessionFactory"
 )
 public class PrimaryDataSourceConfig {
+
+
+    @Bean
+    @Primary
+    public SqlSessionTemplate sqlSessionTemplate(
+            SqlSessionFactory sqlSessionFactory) {
+        return new SqlSessionTemplate(
+                sqlSessionFactory,
+                ExecutorType.SIMPLE
+        );
+    }
 
     @Bean
     @ConfigurationProperties("spring.datasource.primary")
@@ -62,6 +75,7 @@ public class PrimaryDataSourceConfig {
         globalConfig.setMetaObjectHandler(new MetaHandler());
         globalConfig.setBanner(false);
         factoryBean.setGlobalConfig(globalConfig);
+
         return factoryBean.getObject();
     }
 

@@ -4,6 +4,7 @@ import com.ai.digital.ai.dto.ZhipuChatRequest;
 import com.ai.digital.ai.dto.ZhipuChatResponse;
 import com.ai.digital.api.DigitalHumanService;
 import com.ai.digital.common.exception.AiException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -13,6 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -46,6 +50,23 @@ public class ChatGlmDigitalHumanServiceImpl implements DigitalHumanService {
         return Mono.fromCallable(() -> callZhipuApi(prompt))
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorMap(e -> new AiException("Failed to call Zhipu via RestClient: " + e.getMessage(), e));
+    }
+
+    @Override
+    public String embedding(String text) {
+        List<Float> vector = new ArrayList<>();
+        for (int i = 0; i < 128; i++) {
+            vector.add((float) Math.random());
+        }
+        return toJson(vector);
+    }
+
+    private String toJson(List<Float> vector) {
+        try {
+            return new ObjectMapper().writeValueAsString(vector);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
 

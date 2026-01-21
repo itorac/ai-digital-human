@@ -39,11 +39,11 @@ spring:
     primary:
       type: com.alibaba.druid.pool.DruidDataSource
       #文件模式 druid
-      url: jdbc:h2:file:./data/user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false
+      url: jdbc:h2:file:./data/user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false;DEFAULT_NULL_ORDERING=HIGH
       #文件模式
-      #jdbc-url: jdbc:h2:file:./data/user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false
+      #jdbc-url: jdbc:h2:file:./data/user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false;DEFAULT_NULL_ORDERING=HIGH
       # 内存模式
-      #jdbc-url: jdbc:h2:mem:user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false
+      #jdbc-url: jdbc:h2:mem:user_db;MODE=MySQL;DB_CLOSE_DELAY=-1;FILE_LOCK=NO;DATABASE_TO_UPPER=false;DEFAULT_NULL_ORDERING=HIGH
       username: sa
       password: ""
       driver-class-name: org.h2.Driver
@@ -111,11 +111,14 @@ ai:
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    default-executor-type: SIMPLE
+    use-generated-keys: true
   global-config:
     db-config:
       logic-delete-field: deleted
       logic-delete-value: 1
       logic-not-delete-value: 0
+      id-type: auto
 
 management:
   metrics:

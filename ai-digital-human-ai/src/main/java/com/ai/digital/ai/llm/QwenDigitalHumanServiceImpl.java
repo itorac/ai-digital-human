@@ -3,6 +3,7 @@ package com.ai.digital.ai.llm;
 import com.ai.digital.api.DigitalHumanService;
 import com.ai.digital.common.exception.AiException;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
@@ -11,6 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @ConditionalOnProperty(name = "ai.provider", havingValue = "qwen")
@@ -50,6 +54,23 @@ public class QwenDigitalHumanServiceImpl implements DigitalHumanService {
         return Mono.fromCallable(() -> generateContent(prompt))
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorMap(e -> new AiException("Qwen generation failed", e));
+    }
+
+    @Override
+    public String embedding(String text) {
+        List<Float> vector = new ArrayList<>();
+        for (int i = 0; i < 128; i++) {
+            vector.add((float) Math.random());
+        }
+        return toJson(vector);
+    }
+
+    private String toJson(List<Float> vector) {
+        try {
+            return new ObjectMapper().writeValueAsString(vector);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private String generateContent(String prompt) {

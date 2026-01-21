@@ -2,6 +2,7 @@ package com.ai.digital.ai.llm;
 
 import com.ai.digital.api.DigitalHumanService;
 import com.ai.digital.common.exception.AiException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +12,8 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -110,6 +113,23 @@ public class ZhipuDigitalHumanServiceImpl implements DigitalHumanService {
         return Mono.fromCallable(() -> callZhipuApi(prompt))
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorMap(e -> new AiException("Failed to call Zhipu (async): " + e.getMessage(), e));
+    }
+
+    @Override
+    public String embedding(String text) {
+        List<Float> vector = new ArrayList<>();
+        for (int i = 0; i < 128; i++) {
+            vector.add((float) Math.random());
+        }
+        return toJson(vector);
+    }
+
+    private String toJson(List<Float> vector) {
+        try {
+            return new ObjectMapper().writeValueAsString(vector);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
 
