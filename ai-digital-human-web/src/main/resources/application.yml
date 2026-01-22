@@ -107,6 +107,9 @@ zhipu:
 ai:
   provider: deepseek
 
+# 是否开启ab评测
+
+prompt.ab: false
 
 mybatis-plus:
   configuration:

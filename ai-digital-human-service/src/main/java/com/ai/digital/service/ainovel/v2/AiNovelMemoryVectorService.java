@@ -12,17 +12,14 @@ import java.util.List;
 public class AiNovelMemoryVectorService {
 
     @Autowired
-    private AiNovelMemoryVectorMapper mapper;
+    private AiNovelMemoryVectorMapper aiNovelMemoryVectorMapper;
 
     /**
      * 根据当前章节内容，检索最相关的长期记忆
      * H2 阶段：用 like + limit 简化实现
      */
-    public List<AiNovelMemoryVector> searchRelevantMemory(
-            Long novelId,
-            String query
-    ) {
-        return mapper.selectList(
+    public List<AiNovelMemoryVector> searchRelevantMemory(Long novelId, String query) {
+        return aiNovelMemoryVectorMapper.selectList(
                 new LambdaQueryWrapper<AiNovelMemoryVector>()
                         .eq(AiNovelMemoryVector::getNovelId, novelId)
                         .like(AiNovelMemoryVector::getContent, query)

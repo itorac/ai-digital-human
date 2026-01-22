@@ -1,16 +1,21 @@
 package com.ai.digital.controller.ainovel;
 
 import com.ai.digital.common.response.ResultResponse;
+import com.ai.digital.dto.ainovel.v2.ChapterContentResponse;
 import com.ai.digital.dto.ainovel.v2.CreateNovelRequest;
 import com.ai.digital.entity.ainovel.v2.AiChapterQualityScore;
 import com.ai.digital.entity.ainovel.v2.AiNovelMeta;
 import com.ai.digital.mapper.ainovel.v2.AiChapterQualityScoreMapper;
 import com.ai.digital.mapper.ainovel.v2.AiNovelMetaMapper;
+import com.ai.digital.service.ainovel.v2.AiNovelChapterService;
 import com.ai.digital.service.ainovel.v2.AiNovelGenerationAgent;
 import com.ai.digital.service.ainovel.v2.AiNovelGenerationService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v2/novel")
@@ -29,9 +34,12 @@ public class AiNovelController {
     @Autowired
     private AiNovelGenerationService aiNovelGenerationService;
 
+    @Autowired
+    private AiNovelChapterService aiNovelChapterService;
+
 
     @PostMapping("/create")
-    public ResultResponse<Long> create(@RequestBody CreateNovelRequest req) {
+    public ResultResponse<Map<String, Long>> create(@RequestBody CreateNovelRequest req) {
         AiNovelMeta novel = new AiNovelMeta();
         novel.setTitle(req.getTitle());
         novel.setGenre(req.getGenre());
@@ -42,16 +50,8 @@ public class AiNovelController {
         novel.setCurrentChapters(0);
         novel.setTargetChapters(req.getTargetChapters());
         aiNovelMetaMapper.insert(novel);
-        return ResultResponse.success(novel.getId());
+        return ResultResponse.success(Map.of("novelId", novel.getId()));
     }
-
-
-    @PostMapping("/{novelId}/generate-all")
-    public ResultResponse<String> generateAll(@PathVariable Long novelId) {
-        aiNovelGenerationService.generateAllChapters(novelId);
-        return ResultResponse.success("generation started");
-    }
-
 
     @PostMapping("/{novelId}/start")
     public ResultResponse<String> start(@PathVariable Long novelId) {
@@ -69,18 +69,27 @@ public class AiNovelController {
     }
 
 
-    @PostMapping("/{versionId}/human-score")
-    public void score(
-            @PathVariable Long versionId,
-            @RequestParam int score,
-            @RequestParam(required = false) String comment) {
-        AiChapterQualityScore qs = aiChapterQualityScoreMapper.selectOne(
-                new LambdaQueryWrapper<AiChapterQualityScore>()
-                        .eq(AiChapterQualityScore::getChapterVersionId, versionId)
-        );
-        qs.setHumanScore(score);
-        qs.setFinalScore(score);
-        qs.setComment(comment);
-        aiChapterQualityScoreMapper.updateById(qs);
+    @PostMapping("/{novelId}/generateAll")
+    public ResultResponse<String> generateAll(@PathVariable Long novelId) {
+        aiNovelGenerationService.generateAllChapters(novelId);
+        return ResultResponse.success("generation started");
+    }
+
+
+    /**
+     * 分页获取小说章节及内容
+     * <p>
+     * GET /api/novel/{novelId}/chapters?page=1&size=10&minChapter=1&maxChapter=10&keyword=第一
+     */
+    @GetMapping("/{novelId}/chapters")
+    public ResultResponse<IPage<ChapterContentResponse>> getChapters(
+            @PathVariable Long novelId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Integer minChapter,
+            @RequestParam(required = false) Integer maxChapter,
+            @RequestParam(required = false) String keyword
+    ) {
+        return ResultResponse.success(aiNovelChapterService.pageChapterContent(novelId, page, size, minChapter, maxChapter, keyword));
     }
 }

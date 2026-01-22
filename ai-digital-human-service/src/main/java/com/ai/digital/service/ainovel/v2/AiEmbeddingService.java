@@ -14,17 +14,15 @@ public class AiEmbeddingService {
     private DigitalHumanService llmService;
 
     @Autowired
-    private AiNovelMemoryVectorMapper mapper;
+    private AiNovelMemoryVectorMapper aiNovelMemoryVectorMapper;
 
     public void store(Long novelId, String type, String text) {
-
         String embedding = llmService.embedding(text); // 你已有 or 后续补
-
         AiNovelMemoryVector v = new AiNovelMemoryVector();
         v.setNovelId(novelId);
         v.setMemoryType(type);
         v.setContent(text);
         v.setEmbedding(embedding);
-        mapper.insert(v);
+        aiNovelMemoryVectorMapper.insert(v);
     }
 }
