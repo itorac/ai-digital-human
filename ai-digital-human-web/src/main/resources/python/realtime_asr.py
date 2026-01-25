@@ -1,36 +1,61 @@
-import os
+import whisper
 import sounddevice as sd
 import numpy as np
-from faster_whisper import WhisperModel
+import queue
+import threading
+import sys
 
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+# ===== 配置 =====
+MODEL_SIZE = "small"  # tiny, base, small, medium, large
+LANGUAGE = "zh"       # 中文
+SAMPLERATE = 16000    # Whisper 推荐 16kHz
+BLOCKSIZE = 1024      # 每次采样帧数
 
-# ================= 1️⃣ 环境配置 =================
-os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"  # 禁用 symlink 警告
-# os.environ["HF_TOKEN"] = "你的huggingface token"  # 可选，加快模型下载
+audio_queue = queue.Queue()
 
-model = WhisperModel("small", device="cuda")  # 可以换 "large-v2" 或 "medium" 高精度模型
+# ===== 麦克风回调 =====
+def callback(indata, frames, time, status):
+    if status:
+        print(status, file=sys.stderr)
+    audio_queue.put(indata.copy())
 
-def recognize_stream(samplerate=16000, blocksize=1024):
-    print("🎤 开始实时识别，按 Ctrl+C 停止")
+# ===== 实时识别线程 =====
+def recognize():
+    model = whisper.load_model(MODEL_SIZE)
+    buffer = np.zeros((0,), dtype=np.float32)
 
-    def callback(indata, frames, time, status):
-        if status:
-            print(status, flush=True)
-        audio = indata[:, 0]  # 单声道
-        segments = model.transcribe(
-                    audio,
-                    language="zh",  # 中文 + 英文混合
-                    beam_size=5,
-                    word_timestamps=False
-                )
-        for segment in segments:
-            print("\r" + segment.text, end="", flush=True)
+    print("🎤 开始实时中文识别，按 Ctrl+C 停止")
 
-    with sd.InputStream(samplerate=samplerate, channels=1, blocksize=blocksize, callback=callback):
-        import time
-        while True:
-            time.sleep(0.1)
+    while True:
+        try:
+            data = audio_queue.get()
+            data = data.flatten().astype(np.float32)
+            buffer = np.concatenate((buffer, data))
+
+            # 每 1 秒识别一次
+            if len(buffer) >= SAMPLERATE:
+                audio_input = buffer[:SAMPLERATE]
+                buffer = buffer[SAMPLERATE:]
+
+                result = model.transcribe(audio_input, language=LANGUAGE, fp16=False)
+                text = result.get("text", "").strip()
+                if text:
+                    print("\r" + text, end="", flush=True)
+        except KeyboardInterrupt:
+            print("\n停止识别")
+            break
+        except Exception as e:
+            print(f"\n识别错误: {e}")
+
+# ===== 主函数 =====
+def main():
+    try:
+        with sd.InputStream(channels=1, samplerate=SAMPLERATE, blocksize=BLOCKSIZE, callback=callback):
+            recognize()
+    except KeyboardInterrupt:
+        print("\n退出程序")
+    except Exception as e:
+        print(f"音频流错误: {e}")
 
 if __name__ == "__main__":
-    recognize_stream()
+    main()
