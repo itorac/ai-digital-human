@@ -175,13 +175,21 @@ public class TtsController {
 
     /**
      * wav2lip生成
-     *
+     * {
+     *     "facePath": "D:/tts_output/abc.jpg",
+     *     "audioPath": "D:/tts_output/abc.wav",
+     *     "resizeFactor": 2,
+     *     "fps": 25,
+     *     "pads": "0 20 0 0",
+     *     "outName": "abc_output.mp4",
+     *     "outputPath": "D:/tts_output"
+     * }
      * @param options 参数
      * @return String
      * @throws Exception 异常
      */
     @PostMapping("/wav2lip")
-    public ResultResponse<String> generate(@RequestBody Wav2LipRequest options) throws Exception {
+    public ResultResponse<Map<String,Object>> generate(@RequestBody Wav2LipRequest options) throws Exception {
         return ResultResponse.success(wav2LipClient.generate(options));
     }
 }

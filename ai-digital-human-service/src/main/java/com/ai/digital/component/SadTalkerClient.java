@@ -40,12 +40,10 @@ public class SadTalkerClient {
                     .url(SADTALKER_URL)
                     .post(requestBody)
                     .build();
-
             try (Response response = httpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
                     throw new RuntimeException("SadTalker service error: " + response.code());
                 }
-
                 // 解析 JSON: {"video_url": "/videos/xxx.mp4"}
                 String responseBody = response.body().string();
                 ObjectMapper mapper = new ObjectMapper();

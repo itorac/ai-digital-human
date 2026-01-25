@@ -6,6 +6,8 @@ import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -16,7 +18,7 @@ public class Wav2LipClient {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    private final OkHttpClient client = new OkHttpClient.Builder()
+    private static final OkHttpClient client = new OkHttpClient.Builder()
             .connectTimeout(60, TimeUnit.SECONDS)      // 连接超时
             .writeTimeout(60, TimeUnit.SECONDS)       // 写入（上传）超时
             .readTimeout(60, TimeUnit.SECONDS)        // 读取（ASR 处理）超时
@@ -25,8 +27,9 @@ public class Wav2LipClient {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public String generate(Wav2LipRequest options) throws Exception {
-        String json = mapper.writeValueAsString(options);
+
+    public Map<String, Object> generate(Object data) throws IOException {
+        String json = mapper.writeValueAsString(data);
         RequestBody body = RequestBody.create(json, MediaType.parse("application/json"));
         Request request = new Request.Builder()
                 .url(wav2LipBaseUrl + "/generate")
@@ -34,9 +37,10 @@ public class Wav2LipClient {
                 .build();
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) {
-                throw new RuntimeException("Wav2Lip request failed: " + response.body());
+                throw new IOException("Unexpected code " + response);
             }
-            return String.valueOf(response.body());
+            String respBody = response.body().string();
+            return mapper.readValue(respBody, Map.class);
         }
     }
 }
