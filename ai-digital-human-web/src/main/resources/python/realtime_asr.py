@@ -1,65 +1,70 @@
-import whisper
-import sounddevice as sd
-import numpy as np
+# realtime_chinese_asr.py
 import queue
 import sys
+import threading
+import numpy as np
+import sounddevice as sd
+import whisper
 
 # ===== 配置 =====
-MODEL_SIZE = "small"       # tiny, base, small, medium, large
-LANGUAGE = "zh"            # 只识别中文
-SAMPLERATE = 16000         # Whisper 推荐 16kHz
-BUFFER_SECONDS = 10        # 最大缓存 10 秒音频，避免内存无限增长
+SAMPLE_RATE = 16000          # Whisper 推荐采样率
+CHUNK_DURATION = 0.5         # 每个音频块秒数
+CHUNK_SIZE = int(SAMPLE_RATE * CHUNK_DURATION)
 
-audio_queue = queue.Queue()
+# ===== 队列存储录音数据 =====
+q = queue.Queue()
 
-# ===== 麦克风回调 =====
-def callback(indata, frames, time, status):
+# ===== Whisper 模型加载 =====
+print("正在加载模型...")
+model = whisper.load_model("small")  # 可以换 tiny/base/small/medium/large
+print("模型加载完成，开始实时识别")
+
+# ===== 音频回调函数 =====
+def audio_callback(indata, frames, time, status):
     if status:
         print(status, file=sys.stderr)
-    audio_queue.put(indata.copy())
+    q.put(indata.copy())
 
-# ===== 实时识别 =====
-def recognize():
-    model = whisper.load_model(MODEL_SIZE)
+# ===== 实时识别线程 =====
+def recognize_stream():
     audio_buffer = np.zeros((0,), dtype=np.float32)
 
-    print("🎤 开始实时中文识别，按 Ctrl+C 停止")
+    try:
+        while True:
+            # 从队列中获取音频
+            chunk = q.get()
+            chunk = chunk.flatten()
+            audio_buffer = np.concatenate((audio_buffer, chunk))
 
-    while True:
-        try:
-            data = audio_queue.get()
-            data = data.flatten().astype(np.float32)
-            audio_buffer = np.concatenate((audio_buffer, data))
+            # 滑动窗口识别
+            if len(audio_buffer) >= CHUNK_SIZE:
+                # 取最后一块音频识别
+                segment = audio_buffer[-CHUNK_SIZE:]
 
-            # 控制最大缓存长度
-            if len(audio_buffer) > SAMPLERATE * BUFFER_SECONDS:
-                audio_buffer = audio_buffer[-SAMPLERATE * BUFFER_SECONDS:]
+                # Whisper 识别中文
+                result = model.transcribe(segment, language="zh", fp16=False)
 
-            # 当检测到静音（简单方法：音量很低）或缓冲满时识别
-            volume = np.abs(audio_buffer).mean()
-            if volume > 0.001:  # 有声音再识别
-                # Whisper 识别
-                result = model.transcribe(audio_buffer, language=LANGUAGE, task="transcribe", fp16=False)
-                text = result.get("text", "").strip()
+                # 输出识别结果
+                text = result["text"].strip()
                 if text:
-                    print("\r" + text)
-                    audio_buffer = np.zeros((0,), dtype=np.float32)  # 清空缓冲，开始下一句
+                    print(text, end="", flush=True)
 
-        except KeyboardInterrupt:
-            print("\n停止识别")
-            break
-        except Exception as e:
-            print(f"\n识别错误: {e}")
+                # 清理 buffer，保留未识别的部分
+                audio_buffer = audio_buffer[-CHUNK_SIZE//2:]
+    except KeyboardInterrupt:
+        print("\n停止识别")
 
 # ===== 主函数 =====
-def main():
-    try:
-        with sd.InputStream(channels=1, samplerate=SAMPLERATE, blocksize=1024, callback=callback):
-            recognize()
-    except KeyboardInterrupt:
-        print("\n退出程序")
-    except Exception as e:
-        print(f"音频流错误: {e}")
-
 if __name__ == "__main__":
-    main()
+    # 创建识别线程
+    threading.Thread(target=recognize_stream, daemon=True).start()
+
+    # 打开麦克风
+    with sd.InputStream(channels=1, samplerate=SAMPLE_RATE,
+                        callback=audio_callback, blocksize=CHUNK_SIZE):
+        print("🎤 开始实时中文识别，按 Ctrl+C 停止")
+        try:
+            while True:
+                sd.sleep(1000)
+        except KeyboardInterrupt:
+            print("\n退出程序")
