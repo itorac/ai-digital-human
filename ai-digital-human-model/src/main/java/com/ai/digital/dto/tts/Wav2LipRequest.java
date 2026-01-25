@@ -18,4 +18,6 @@ public class Wav2LipRequest {
     private String pads = "0 10 0 0";
 
     private String outName;
+
+    private String outputPath;
 }
