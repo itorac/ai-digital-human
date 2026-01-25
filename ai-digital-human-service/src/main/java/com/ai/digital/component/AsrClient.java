@@ -23,8 +23,8 @@ public class AsrClient {
     public AsrClient() {
         // 配置 OkHttp 客户端（生产级参数）
         this.httpClient = new OkHttpClient.Builder()
-                .connectTimeout(5, TimeUnit.SECONDS)      // 连接超时
-                .writeTimeout(30, TimeUnit.SECONDS)       // 写入（上传）超时
+                .connectTimeout(60, TimeUnit.SECONDS)      // 连接超时
+                .writeTimeout(60, TimeUnit.SECONDS)       // 写入（上传）超时
                 .readTimeout(60, TimeUnit.SECONDS)        // 读取（ASR 处理）超时
                 .connectionPool(new ConnectionPool(5, 5, TimeUnit.MINUTES)) // 连接池
                 .build();

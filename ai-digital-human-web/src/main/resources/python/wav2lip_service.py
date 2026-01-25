@@ -11,7 +11,7 @@ app = FastAPI(title="Wav2Lip Service (Path + JSON Params)")
 
 # ===== 配置 =====
 WAV2LIP_DIR = r"D:\workspace\llm\Wav2Lip"
-CHECKPOINT = os.path.join(WAV2LIP_DIR, "checkpoints", "wav2lip_gan.pth")
+CHECKPOINT = os.path.join(WAV2LIP_DIR, "checkpoints", "wav2lip.pth")
 DEFAULT_OUTPUT_DIR = os.path.join(WAV2LIP_DIR, "results")
 os.makedirs(DEFAULT_OUTPUT_DIR, exist_ok=True)
 
