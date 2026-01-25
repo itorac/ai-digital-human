@@ -23,7 +23,7 @@ public class Wav2LipClient {
         String json = mapper.writeValueAsString(options);
         RequestBody body = RequestBody.create(json, MediaType.parse("application/json"));
         Request request = new Request.Builder()
-                .url(wav2LipBaseUrl)
+                .url(wav2LipBaseUrl+"/generate")
                 .post(body)
                 .build();
         try (Response response = client.newCall(request).execute()) {
