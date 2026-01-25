@@ -8,6 +8,7 @@ import com.ai.digital.component.TtsClient;
 import com.ai.digital.common.response.ResultResponse;
 import com.ai.digital.component.Wav2LipClient;
 import com.ai.digital.dto.tts.TtsRequest;
+import com.ai.digital.dto.tts.Wav2LipRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
@@ -71,7 +72,7 @@ public class TtsController {
             if (StrUtil.isEmpty(ttsRequest.getText())) {
                 ttsRequest.setText("你好,我是由SpringBoot调用的数字人！");
             }
-            byte[] audio = ttsClient.generateAudio(ttsRequest.getText(), VOICE);
+            byte[] audio = ttsClient.generateAudio(ttsRequest.getText(), StrUtil.isEmpty(ttsRequest.getVoice()) ? VOICE : ttsRequest.getVoice());
             String filePath = AUDIO_SAVE_FILE + "/" + ttsRequest.getTitle() + ".wav";
             ttsClient.saveAudioToFile(audio, filePath);
             log.info("TTS 成功生成！");
@@ -95,7 +96,7 @@ public class TtsController {
     public ResponseEntity<byte[]> speak(@RequestParam(defaultValue = "speech") String name, @RequestParam(defaultValue = "你好,我是由 Spring Boot 调用的数字人！") String text) {
         try {
             String answer = llmService.generateResponse(text);
-            log.info("answer----->:{}",answer);
+            log.info("answer----->:{}", answer);
             byte[] audio = ttsClient.generateAudio(answer, VOICE);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "inline; filename=" + name + ".wav")
@@ -172,19 +173,15 @@ public class TtsController {
     }
 
 
-
-    @PostMapping("/generate")
-    public ResponseEntity<?> generate(
-            @RequestParam("face") MultipartFile face,
-            @RequestParam("audio") MultipartFile audio) {
-        if (face.isEmpty() || audio.isEmpty()) {
-            return ResponseEntity.badRequest().body("Face and audio files are required.");
-        }
-        try {
-            String videoUrl = wav2LipClient.generateLipSync(face, audio);
-            return ResponseEntity.ok(Map.of("video_url", videoUrl));
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("Error: " + e.getMessage());
-        }
+    /**
+     * wav2lip生成
+     *
+     * @param options 参数
+     * @return String
+     * @throws Exception 异常
+     */
+    @PostMapping("/wav2lip")
+    public ResultResponse<String> generate(@RequestBody Wav2LipRequest options) throws Exception {
+        return ResultResponse.success(wav2LipClient.generate(options));
     }
 }

@@ -137,8 +137,11 @@ brew install ffmpeg
 git clone https://github.com/Rudrabha/Wav2Lip.git
 cd Wav2Lip
 
-conda create -n wav2lip python=3.8 -y
-conda activate wav2lip
+
+
+
+conda create -n wav2lip_api python=3.11 -y
+conda activate wav2lip_api
 
 
 # CUDA 11.8 示例
@@ -154,11 +157,39 @@ pip install -r requirements.txt
 pip install fastapi uvicorn python-multipart
 
 
-conda activate wav2lip  # 激活你的环境
+conda activate wav2lip_api  # 激活你的环境
 python wav2lip_service.py
 
-python inference.py --checkpoint_path checkpoints/wav2lip_gan.pth --face D:\tts_output\abc.jpg --audio D:\tts_output\abc.wav --outfile d:/tts_output/abc_output.mp4
+python inference.py --checkpoint_path checkpoints/wav2lip.pth --face D:\tts_output\abc.jpg --audio D:\tts_output\abc.wav --outfile d:/tts_output/abc_output.mp4 --resize_factor 2 --pads 0 20 0 0
 
-python inference.py --checkpoint_path checkpoints/wav2lip_gan.pth --face D:\tts_output\abc.jpg --audio D:\tts_output\abc.wav --outfile d:/tts_output/abc_output.mp4 --resize_factor 2 --pads 0 20 0 0
+# 删除一个环境
+conda deactivate
+conda env remove -n wav2lip
+
+
+
+# 新版本
+conda create -n wav2lip_api python=3.11 -y
+conda activate wav2lip_api
+pip install fastapi uvicorn pydantic -i https://pypi.tuna.tsinghua.edu.cn/simple --trusted-host pypi.tuna.tsinghua.edu.cn
+pip install fastapi uvicorn pydantic
+
+
+
+```
+```
+
+# 接受官方 channels 服务条款
+
+依次执行这三条命令：
+
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/main
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/r
+conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/msys2
+
+
+--override-channels 表示不管你本地 .condarc 怎么配置，都直接对这个官方 channel 接受条款
+
+运行后不会有输出，如果命令报错，请确保你的 conda 已经激活并联网
 
 ```

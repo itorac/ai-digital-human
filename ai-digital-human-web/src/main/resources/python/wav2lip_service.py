@@ -1,76 +1,85 @@
-# wav2lip_service.py
+# wav2lip_service_run.py
 import os
 import uuid
-import shutil
-from fastapi import FastAPI, File, UploadFile, Form, HTTPException
-from fastapi.responses import FileResponse
 import subprocess
-import tempfile
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+import uvicorn  # 内置 uvicorn 调用
 
-app = FastAPI(title="Wav2Lip Service")
+app = FastAPI(title="Wav2Lip Service (Path + JSON Params)")
 
-# 配置路径（根据你的实际路径修改）
+# ===== 配置 =====
 WAV2LIP_DIR = r"D:\workspace\llm\Wav2Lip"
-CHECKPOINT = os.path.join(WAV2LIP_DIR, "checkpoints", "wav2lip_gan.pth")  # 或 wav2lip.pth
+CHECKPOINT = os.path.join(WAV2LIP_DIR, "checkpoints", "wav2lip_gan.pth")
 OUTPUT_DIR = os.path.join(WAV2LIP_DIR, "results")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
+
+# ===== 参数对象 =====
+class Wav2LipOptions(BaseModel):
+    facePath: str
+    audioPath: str
+    resizeFactor: int = 1
+    fps: int = 25
+    pads: str = "0 10 0 0"
+    outName: str | None = None
+
+
+# ===== FastAPI 接口 =====
 @app.post("/generate")
-async def generate_lipsync(
-    face: UploadFile = File(..., description="人脸视频或图片 (.mp4, .jpg, .png)"),
-    audio: UploadFile = File(..., description="音频文件 (.wav, .mp3)")
-):
-    # 生成唯一ID
+def generate(opts: Wav2LipOptions):
+    if not os.path.exists(opts.facePath):
+        raise HTTPException(status_code=400, detail="Face file not found")
+    if not os.path.exists(opts.audioPath):
+        raise HTTPException(status_code=400, detail="Audio file not found")
+
     job_id = str(uuid.uuid4())
+    output_name = opts.outName or f"{job_id}.mp4"
+    output_path = os.path.join(OUTPUT_DIR, output_name)
 
-    # 保存上传文件
-    face_path = os.path.join(tempfile.gettempdir(), f"{job_id}_face{os.path.splitext(face.filename)[1]}")
-    audio_path = os.path.join(tempfile.gettempdir(), f"{job_id}_audio{os.path.splitext(audio.filename)[1]}")
-    output_path = os.path.join(OUTPUT_DIR, f"{job_id}_result.mp4")
-
-    with open(face_path, "wb") as f:
-        f.write(await face.read())
-    with open(audio_path, "wb") as f:
-        f.write(await audio.read())
+    # mp3 -> wav
+    audio_path = opts.audioPath
+    if os.path.splitext(audio_path)[1].lower() != ".wav":
+        wav_audio_path = os.path.join(OUTPUT_DIR, f"{job_id}_audio.wav")
+        subprocess.run(["ffmpeg", "-y", "-i", audio_path, wav_audio_path], check=True)
+        audio_path = wav_audio_path
 
     try:
-        # 调用 Wav2Lip inference.py
         cmd = [
-            "python", os.path.join(WAV2LIP_DIR, "inference.py"),
+            "python", "inference.py",
             "--checkpoint_path", CHECKPOINT,
-            "--face", face_path,
+            "--face", opts.facePath,
             "--audio", audio_path,
             "--outfile", output_path,
-            "--resize_factor", "2"  # 可选：加速
-        ]
+            "--resize_factor", str(opts.resizeFactor),
+            "--fps", str(opts.fps),
+            "--pads"
+        ] + opts.pads.split(" ")
+
         result = subprocess.run(cmd, cwd=WAV2LIP_DIR, capture_output=True, text=True, timeout=300)
-
         if result.returncode != 0:
-            raise HTTPException(status_code=500, detail=f"Wav2Lip failed: {result.stderr}")
+            raise HTTPException(status_code=500, detail=result.stderr)
 
-        if not os.path.exists(output_path):
-            raise HTTPException(status_code=500, detail="Output video not generated")
+        return {
+            "job_id": job_id,
+            "output": output_name,
+            "download_url": f"/download/{output_name}"
+        }
 
-        # 清理临时文件
-        os.remove(face_path)
-        os.remove(audio_path)
-
-        return {"job_id": job_id, "video_url": f"/download/{job_id}"}
-
-    except subprocess.TimeoutExpired:
-        raise HTTPException(status_code=500, detail="Wav2Lip timeout")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        if audio_path != opts.audioPath and os.path.exists(audio_path):
+            os.remove(audio_path)
 
 
-@app.get("/download/{job_id}")
-async def download_video(job_id: str):
-    video_path = os.path.join(OUTPUT_DIR, f"{job_id}_result.mp4")
-    if not os.path.exists(video_path):
-        raise HTTPException(status_code=404, detail="Video not found")
-    return FileResponse(video_path, media_type="video/mp4", filename="result.mp4")
+@app.get("/download/{filename}")
+def download(filename: str):
+    file_path = os.path.join(OUTPUT_DIR, filename)
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(file_path, media_type="video/mp4")
 
 
+# ===== Python 直接启动 =====
 if __name__ == "__main__":
-    import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
