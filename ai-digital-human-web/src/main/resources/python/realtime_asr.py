@@ -2,14 +2,13 @@ import whisper
 import sounddevice as sd
 import numpy as np
 import queue
-import threading
 import sys
 
 # ===== 配置 =====
-MODEL_SIZE = "small"  # tiny, base, small, medium, large
-LANGUAGE = "zh"       # 中文
-SAMPLERATE = 16000    # Whisper 推荐 16kHz
-BLOCKSIZE = 1024      # 每次采样帧数
+MODEL_SIZE = "small"       # tiny, base, small, medium, large
+LANGUAGE = "zh"            # 只识别中文
+SAMPLERATE = 16000         # Whisper 推荐 16kHz
+BUFFER_SECONDS = 10        # 最大缓存 10 秒音频，避免内存无限增长
 
 audio_queue = queue.Queue()
 
@@ -19,10 +18,10 @@ def callback(indata, frames, time, status):
         print(status, file=sys.stderr)
     audio_queue.put(indata.copy())
 
-# ===== 实时识别线程 =====
+# ===== 实时识别 =====
 def recognize():
     model = whisper.load_model(MODEL_SIZE)
-    buffer = np.zeros((0,), dtype=np.float32)
+    audio_buffer = np.zeros((0,), dtype=np.float32)
 
     print("🎤 开始实时中文识别，按 Ctrl+C 停止")
 
@@ -30,17 +29,22 @@ def recognize():
         try:
             data = audio_queue.get()
             data = data.flatten().astype(np.float32)
-            buffer = np.concatenate((buffer, data))
+            audio_buffer = np.concatenate((audio_buffer, data))
 
-            # 每 1 秒识别一次
-            if len(buffer) >= SAMPLERATE:
-                audio_input = buffer[:SAMPLERATE]
-                buffer = buffer[SAMPLERATE:]
+            # 控制最大缓存长度
+            if len(audio_buffer) > SAMPLERATE * BUFFER_SECONDS:
+                audio_buffer = audio_buffer[-SAMPLERATE * BUFFER_SECONDS:]
 
-                result = model.transcribe(audio_input, language=LANGUAGE, fp16=False)
+            # 当检测到静音（简单方法：音量很低）或缓冲满时识别
+            volume = np.abs(audio_buffer).mean()
+            if volume > 0.001:  # 有声音再识别
+                # Whisper 识别
+                result = model.transcribe(audio_buffer, language=LANGUAGE, task="transcribe", fp16=False)
                 text = result.get("text", "").strip()
                 if text:
-                    print("\r" + text, end="", flush=True)
+                    print("\r" + text)
+                    audio_buffer = np.zeros((0,), dtype=np.float32)  # 清空缓冲，开始下一句
+
         except KeyboardInterrupt:
             print("\n停止识别")
             break
@@ -50,7 +54,7 @@ def recognize():
 # ===== 主函数 =====
 def main():
     try:
-        with sd.InputStream(channels=1, samplerate=SAMPLERATE, blocksize=BLOCKSIZE, callback=callback):
+        with sd.InputStream(channels=1, samplerate=SAMPLERATE, blocksize=1024, callback=callback):
             recognize()
     except KeyboardInterrupt:
         print("\n退出程序")
