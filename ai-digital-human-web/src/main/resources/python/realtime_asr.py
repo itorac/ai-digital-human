@@ -5,10 +5,12 @@ import sounddevice as sd
 import numpy as np
 from faster_whisper import WhisperModel
 
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
 # ================= 1️⃣ 环境配置 =================
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"  # 禁用 symlink 警告
 # os.environ["HF_TOKEN"] = "你的huggingface token"  # 可选，加快模型下载
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
 
 # ================= 2️⃣ 模型初始化 =================
 model_size = "small"  # tiny / small / medium / large-v2

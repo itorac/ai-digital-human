@@ -120,6 +120,7 @@ python transcribe.py "input.wav" "output.txt"
 
 faster-whisper "D:\tts_output\abc.wav" --model small --language zh --output_dir D:\tts_output
 
+set KMP_DUPLICATE_LIB_OK=TRUE
 
 
 # 安装Wav2Lip
@@ -191,5 +192,21 @@ conda tos accept --override-channels --channel https://repo.anaconda.com/pkgs/ms
 --override-channels 表示不管你本地 .condarc 怎么配置，都直接对这个官方 channel 接受条款
 
 运行后不会有输出，如果命令报错，请确保你的 conda 已经激活并联网
+
+
+# Real-ESRGAN
+
+git clone https://github.com/xinntao/Real-ESRGAN.git
+cd Real-ESRGAN
+Install dependent packages
+
+# Install basicsr - https://github.com/xinntao/BasicSR
+# We use BasicSR for both training and inference
+pip install basicsr
+# facexlib and gfpgan are for face enhancement
+pip install facexlib
+pip install gfpgan
+pip install -r requirements.txt
+python setup.py develop
 
 ```

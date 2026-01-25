@@ -5,7 +5,6 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 # 本地文件
 result = transcribe("D:/tts_output/abc.wav", model_size="small", use_gpu=True)
 print("全文:", result["text"])
-print("分段:", result["segments"])
 
 # URL 音频
 # result = transcribe("https://example.com/audio.mp3")
