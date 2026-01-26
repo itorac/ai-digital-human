@@ -2,6 +2,8 @@ package com.ai.digital.controller.tts;
 
 import cn.hutool.core.util.StrUtil;
 import com.ai.digital.api.DigitalHumanService;
+import com.ai.digital.common.utils.EmotionTextProcessor;
+import com.ai.digital.common.utils.SsmlBuilder;
 import com.ai.digital.component.AsrClient;
 import com.ai.digital.component.SadTalkerClient;
 import com.ai.digital.component.TtsClient;
@@ -72,7 +74,15 @@ public class TtsController {
             if (StrUtil.isEmpty(ttsRequest.getText())) {
                 ttsRequest.setText("你好,我是由SpringBoot调用的数字人！");
             }
-            byte[] audio = ttsClient.generateAudio(ttsRequest.getText(), StrUtil.isEmpty(ttsRequest.getVoice()) ? VOICE : ttsRequest.getVoice());
+            String processedText = EmotionTextProcessor.process(ttsRequest.getText());
+            String ssml = SsmlBuilder.build(
+                    processedText,
+                    VOICE,
+                    "calm",
+                    "-8%",
+                    "+4Hz"
+            );
+            byte[] audio = ttsClient.generateAudio(ssml, StrUtil.isEmpty(ttsRequest.getVoice()) ? VOICE : ttsRequest.getVoice());
             String filePath = AUDIO_SAVE_FILE + "/" + ttsRequest.getTitle() + ".wav";
             ttsClient.saveAudioToFile(audio, filePath);
             log.info("TTS 成功生成！");
@@ -97,7 +107,15 @@ public class TtsController {
         try {
             String answer = llmService.generateResponse(text);
             log.info("answer----->:{}", answer);
-            byte[] audio = ttsClient.generateAudio(answer, VOICE);
+            String processedText = EmotionTextProcessor.process(answer);
+            String ssml = SsmlBuilder.build(
+                    processedText,
+                    VOICE,
+                    "calm",
+                    "-8%",
+                    "+4Hz"
+            );
+            byte[] audio = ttsClient.generateAudio(ssml, VOICE);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "inline; filename=" + name + ".wav")
                     .body(audio);
@@ -176,20 +194,21 @@ public class TtsController {
     /**
      * wav2lip生成
      * {
-     *     "facePath": "D:/tts_output/abc.jpg",
-     *     "audioPath": "D:/tts_output/abc.wav",
-     *     "resizeFactor": 2,
-     *     "fps": 25,
-     *     "pads": "0 20 0 0",
-     *     "outName": "abc_output.mp4",
-     *     "outputPath": "D:/tts_output"
+     * "facePath": "D:/tts_output/abc.jpg",
+     * "audioPath": "D:/tts_output/abc.wav",
+     * "resizeFactor": 2,
+     * "fps": 25,
+     * "pads": "0 20 0 0",
+     * "outName": "abc_output.mp4",
+     * "outputPath": "D:/tts_output"
      * }
+     *
      * @param options 参数
      * @return String
      * @throws Exception 异常
      */
     @PostMapping("/wav2lip")
-    public ResultResponse<Map<String,Object>> generate(@RequestBody Wav2LipRequest options) throws Exception {
+    public ResultResponse<Map<String, Object>> generate(@RequestBody Wav2LipRequest options) throws Exception {
         return ResultResponse.success(wav2LipClient.generate(options));
     }
 }

@@ -1,5 +1,7 @@
 package com.ai.digital.controller.scenario;
 
+import com.ai.digital.common.utils.EmotionTextProcessor;
+import com.ai.digital.common.utils.SsmlBuilder;
 import com.ai.digital.dto.scenario.ChatRequest;
 import com.ai.digital.dto.scenario.ChatResponse;
 import com.ai.digital.entity.scenario.ChatHistory;
@@ -99,14 +101,27 @@ public class VirtualLoverController {
                     segment = segment
                             .replaceAll("\\*+", "")
                             .replaceAll("陪你睡|抱着你|在你怀里|做爱|性交|啪啪|体外射|sm|SM|屁股|胸部|奶|乳|屁", "我会陪你慢慢放松");
+
+
                     // 保存 AI
                     virtualLoverService.createChat(userId, characterId, scenarioId, "ai", segment);
                     // 发文字
                     emitter.send(SseEmitter.event()
                             .name("text")
                             .data(segment));
+
+                    String processedText = EmotionTextProcessor.process(segment);
+
+                    String ssml = SsmlBuilder.build(
+                            processedText,
+                            voice,
+                            "calm",
+                            "-8%",
+                            "+4Hz"
+                    );
+
                     // TTS
-                    byte[] audioBytes = virtualLoverService.generateTTS(segment, voice);
+                    byte[] audioBytes = virtualLoverService.generateTTS(ssml, voice);
                     String audioBase64 = Base64.getEncoder().encodeToString(audioBytes);
 
                     // 发音频
