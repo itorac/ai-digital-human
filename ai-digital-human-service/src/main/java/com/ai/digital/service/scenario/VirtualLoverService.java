@@ -3,6 +3,8 @@ package com.ai.digital.service.scenario;
 import com.ai.digital.entity.scenario.ChatHistory;
 import com.ai.digital.entity.scenario.LoverCharacter;
 import com.ai.digital.entity.scenario.PromptTemplate;
+import org.springframework.http.codec.ServerSentEvent;
+import reactor.core.publisher.Flux;
 
 import java.util.List;
 
@@ -30,4 +32,6 @@ public interface VirtualLoverService {
 
     // TTS 生成语音并连续播放
     byte[] generateTTS(String text, String voice);
+
+
 }

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8"/>
+    <title>AI Companion</title>
+
+    <style>
+        :root {
+            --bg-main: #0b1220;
+            --bg-panel: rgba(255,255,255,0.06);
+            --blue-main: #4fc3ff;
+            --blue-soft: #8fdcff;
+            --text-main: #e6f1ff;
+            --text-sub: #9bb3d1;
+            --border-glass: rgba(255,255,255,0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background: radial-gradient(1200px 600px at 50% -20%, #15203a, #060b16);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC";
+            display: flex;
+            flex-direction: column;
+            color: var(--text-main);
+        }
+
+        /* Header */
+        header {
+            padding: 14px;
+            text-align: center;
+            background: linear-gradient(135deg, #0f1b34, #0a1328);
+            font-size: 16px;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-glass);
+            box-shadow: 0 6px 24px rgba(0,0,0,.4);
+        }
+
+        /* Emotion bar */
+        #emotionBar {
+            height: 4px;
+            background: linear-gradient(90deg, #4fc3ff, #8fdcff);
+        }
+        .emotion-happy { opacity: 1; }
+        .emotion-angry { background: linear-gradient(90deg,#ff6b6b,#ff9a9a); }
+        .emotion-clingy { background: linear-gradient(90deg,#6ef2d6,#aaf2ff); }
+
+        /* Chat */
+        #chat {
+            flex: 1;
+            padding: 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Message */
+        .msg {
+            max-width: 72%;
+            padding: 14px 18px;
+            border-radius: 14px;
+            line-height: 1.75;
+            font-size: 14px;
+            backdrop-filter: blur(12px);
+        }
+
+        /* User */
+        .me {
+            align-self: flex-end;
+            background: linear-gradient(135deg,#2b7cff,#4fc3ff);
+            color: #021428;
+            box-shadow: 0 10px 28px rgba(79,195,255,.45);
+        }
+
+        /* AI */
+        .ai {
+            align-self: flex-start;
+            background: var(--bg-panel);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 10px 30px rgba(0,0,0,.35);
+        }
+
+        /* Footer */
+        footer {
+            padding: 12px;
+            background: rgba(10,18,40,.85);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid var(--border-glass);
+            backdrop-filter: blur(14px);
+        }
+
+        select {
+            background: rgba(255,255,255,.06);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-glass);
+            background: rgba(255,255,255,.08);
+            color: var(--text-main);
+        }
+
+        input::placeholder {
+            color: var(--text-sub);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--blue-main);
+            box-shadow: 0 0 0 1px rgba(79,195,255,.6);
+        }
+
+        button {
+            background: linear-gradient(135deg,#4fc3ff,#2b7cff);
+            border: none;
+            color: #021428;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 6px 22px rgba(79,195,255,.45);
+        }
+
+        button:active {
+            transform: scale(.96);
+        }
+    </style>
+</head>
+
+<body>
+
+<header>AI Companion · Online</header>
+<div id="emotionBar" class="emotion-happy"></div>
+
+<div id="chat"></div>
+
+<footer>
+    <select id="voice">
+        <option value="zh-CN-YunxiaNeural">女声 · Calm</option>
+        <option value="zh-CN-YunyangNeural">男声 · Deep</option>
+    </select>
+
+    <input id="msg" placeholder="Say something to your AI…"
+           onkeydown="if(event.key==='Enter'){startChat()}"/>
+
+    <button onclick="startChat()">Send</button>
+</footer>
+
+
+<script>
+    let eventSource = null;
+    let audioQueue = [];
+    let playing = false;
+    let currentAIBubble = null;
+
+    function appendMessage(text, cls) {
+        const div = document.createElement("div");
+        div.className = "msg " + cls;
+        div.innerText = text;
+        document.getElementById("chat").appendChild(div);
+        div.scrollIntoView({behavior:"smooth"});
+    }
+
+    function appendAIIncremental(text) {
+        if (!currentAIBubble) {
+            currentAIBubble = document.createElement("div");
+            currentAIBubble.className = "msg ai";
+            currentAIBubble.innerText = "TA：";
+            document.getElementById("chat").appendChild(currentAIBubble);
+        }
+        currentAIBubble.innerText += text;
+        currentAIBubble.scrollIntoView({behavior:"smooth"});
+    }
+
+    function playNextAudio() {
+        if (audioQueue.length === 0) {
+            playing = false;
+            return;
+        }
+        playing = true;
+        const audio = new Audio(audioQueue.shift());
+        audio.onended = playNextAudio;
+        audio.play();
+    }
+
+    function setEmotion(emotion) {
+        const bar = document.getElementById("emotionBar");
+        bar.className = "";
+        bar.classList.add("emotion-" + (emotion || "happy"));
+    }
+
+    function startChat() {
+        const msgInput = document.getElementById("msg");
+        const msg = msgInput.value.trim();
+        if (!msg) return;
+        msgInput.value = "";
+
+        appendMessage("你：" + msg, "me");
+
+        if (eventSource) eventSource.close();
+        currentAIBubble = null;
+        audioQueue = [];
+        playing = false;
+
+        const url =
+            "http://localhost/api/lover/chat-stream" +
+            "?userId=1&characterId=1&scenarioId=1" +
+            "&voice=" + encodeURIComponent(document.getElementById("voice").value) +
+            "&message=" + encodeURIComponent(msg);
+
+        eventSource = new EventSource(url);
+
+        eventSource.addEventListener("text", e => {
+            appendAIIncremental(e.data);
+            setEmotion("happy");
+        });
+
+        eventSource.addEventListener("audio", e => {
+            audioQueue.push("data:audio/wav;base64," + e.data);
+            if (!playing) playNextAudio();
+        });
+
+        eventSource.addEventListener("end", () => {
+            currentAIBubble = null;
+            eventSource.close();
+            eventSource = null;
+        });
+
+        eventSource.onerror = () => {
+            eventSource.close();
+            eventSource = null;
+        };
+    }
+</script>
+
+</body>
+</html>

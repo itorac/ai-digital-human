@@ -82,7 +82,7 @@ public class TtsController {
                     "-8%",
                     "+4Hz"
             );
-            byte[] audio = ttsClient.generateAudio(ssml, StrUtil.isEmpty(ttsRequest.getVoice()) ? VOICE : ttsRequest.getVoice());
+            byte[] audio = ttsClient.generateAudio(ttsRequest.getText(), StrUtil.isEmpty(ttsRequest.getVoice()) ? VOICE : ttsRequest.getVoice());
             String filePath = AUDIO_SAVE_FILE + "/" + ttsRequest.getTitle() + ".wav";
             ttsClient.saveAudioToFile(audio, filePath);
             log.info("TTS 成功生成！");
@@ -115,7 +115,7 @@ public class TtsController {
                     "-8%",
                     "+4Hz"
             );
-            byte[] audio = ttsClient.generateAudio(ssml, VOICE);
+            byte[] audio = ttsClient.generateAudio(answer, VOICE);
             return ResponseEntity.ok()
                     .header("Content-Disposition", "inline; filename=" + name + ".wav")
                     .body(audio);

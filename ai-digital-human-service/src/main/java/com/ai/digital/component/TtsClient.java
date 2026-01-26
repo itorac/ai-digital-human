@@ -117,4 +117,44 @@ public class TtsClient {
             }
         }
     }
+
+    /**
+     * 调用 Edge-TTS SSML 服务生成音频
+     *
+     * @param ssml 完整的 SSML 文本，必须包含 <voice> 标签
+     * @return mp3 音频 bytes
+     */
+    public byte[] generateAudio(String ssml) throws IOException {
+        if (ssml == null || ssml.trim().isEmpty()) {
+            throw new IllegalArgumentException("SSML text cannot be empty");
+        }
+        String url = ttsBaseUrl + "/ssml"; // e.g., http://127.0.0.1:5001/tts/ssml
+        RequestBody body = RequestBody.create(
+                ssml,
+                MediaType.parse("application/ssml+xml; charset=utf-8")
+        );
+        Request request = new Request.Builder()
+                .url(url)
+                .post(body)
+                .build();
+
+        try (Response response = httpClient.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                String errorBody = response.body() != null ? response.body().string() : "No error body";
+                log.error("TTS service error: {} - {}", response.code(), errorBody);
+                throw new IOException("TTS service returned " + response.code() + ": " + errorBody);
+            }
+            ResponseBody responseBody = response.body();
+            if (responseBody == null) {
+                throw new IOException("Empty response from TTS service");
+            }
+            byte[] audioData = responseBody.bytes();
+            if (audioData.length == 0) {
+                throw new IOException("Received empty audio data from TTS service");
+            }
+
+            log.info("SSML TTS success, audio size: {} bytes", audioData.length);
+            return audioData;
+        }
+    }
 }

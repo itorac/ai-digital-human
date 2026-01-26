@@ -2,147 +2,200 @@
 <html lang="zh">
 <head>
     <meta charset="UTF-8"/>
-    <title>虚拟恋人</title>
+    <title>AI Companion</title>
 
     <style>
+        :root {
+            --bg-main: #0b1220;
+            --bg-panel: rgba(255,255,255,0.05);
+            --blue-main: #4da3ff;
+            --blue-soft: #7fb6ff;
+            --text-main: #e6f1ff;
+            --text-sub: #9bb3d1;
+            --border-glass: rgba(255,255,255,0.12);
+        }
+
+        * { box-sizing: border-box; }
+
         body {
             margin: 0;
             height: 100vh;
-            background: linear-gradient(180deg, #ffe6ea, #f5f5f5);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI";
+            background:
+                radial-gradient(1200px 600px at 50% -20%, #1b2b55, #060b16);
+            font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC";
             display: flex;
             flex-direction: column;
+            color: var(--text-main);
         }
 
-        /* 顶部 */
+        /* Header */
         header {
             padding: 14px;
             text-align: center;
-            background: #ff6b81;
-            color: white;
-            font-size: 18px;
+            background: linear-gradient(180deg,#0f1b34,#0a1328);
+            font-size: 15px;
             letter-spacing: 1px;
+            border-bottom: 1px solid var(--border-glass);
         }
 
-        /* 情绪条 */
+        /* Emotion bar */
         #emotionBar {
-            height: 6px;
-            background: #ffb3c1;
-            transition: background 0.3s;
+            height: 3px;
+            background: linear-gradient(90deg,var(--blue-main),var(--blue-soft));
         }
-        .emotion-happy { background: #ff9aa2; }
-        .emotion-clingy { background: #ffc6d9; }
-        .emotion-angry { background: #ff6b6b; }
 
-        /* 聊天区 */
+        /* Chat */
         #chat {
             flex: 1;
-            padding: 16px;
+            padding: 22px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
+            gap: 16px;
         }
 
+        /* Message base */
         .msg {
             max-width: 72%;
-            padding: 12px 16px;
-            border-radius: 18px;
-            margin-bottom: 10px;
-            line-height: 1.7;
-            font-size: 15px;
+            padding: 16px 20px;
+            border-radius: 14px;
+            line-height: 1.8;
+            font-size: 14px;
+            backdrop-filter: blur(14px);
+            animation: fadeIn .25s ease;
         }
 
+        /* User */
         .me {
             align-self: flex-end;
-            background: #4f93ff;
-            color: white;
-            border-bottom-right-radius: 4px;
+            background: linear-gradient(135deg,#4da3ff,#7fb6ff);
+            color: #061225;
         }
 
+        /* AI */
         .ai {
             align-self: flex-start;
-            background: white;
-            color: #333;
-            border-bottom-left-radius: 4px;
-            box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+            background: var(--bg-panel);
+            border: 1px solid var(--border-glass);
+            position: relative;
         }
 
-        /* 底部 */
+        /* Gemini cursor */
+        .cursor::after {
+            content: "▍";
+            margin-left: 3px;
+            animation: blink 1s infinite;
+            color: var(--blue-soft);
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Footer */
         footer {
-            padding: 10px;
-            background: white;
+            padding: 12px;
+            background: rgba(10,18,40,.85);
             display: flex;
             align-items: center;
-            border-top: 1px solid #ddd;
+            gap: 8px;
+            border-top: 1px solid var(--border-glass);
         }
 
-        select, input {
-            margin-right: 6px;
-            padding: 8px;
-            font-size: 14px;
+        select,input {
+            background: rgba(255,255,255,.06);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 10px 12px;
         }
 
-        input {
-            flex: 1;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-        }
+        input { flex: 1; }
 
         button {
-            background: #ff6b81;
+            background: linear-gradient(135deg,#4da3ff,#2b7cff);
             border: none;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
+            color: #061225;
+            padding: 10px 20px;
+            border-radius: 20px;
             cursor: pointer;
+            font-weight: 600;
         }
     </style>
 </head>
 
 <body>
 
-<header>💖 TA 正在陪着你</header>
-<div id="emotionBar" class="emotion-happy"></div>
+<header>AI Companion · Gemini Style</header>
+<div id="emotionBar"></div>
 
 <div id="chat"></div>
 
 <footer>
     <select id="voice">
-        <option value="zh-CN-YunxiaNeural">温柔女声</option>
-        <option value="zh-CN-YunyangNeural">低沉男声</option>
+        <option value="zh-CN-YunxiaNeural">女声 · Calm</option>
+        <option value="zh-CN-YunyangNeural">男声 · Deep</option>
     </select>
-    <input id="msg" placeholder="对 TA 说点什么…"
-           onkeydown="if(event.key==='Enter'){startChat()}"/>
-    <button onclick="startChat()">发送</button>
+
+    <input id="msg" placeholder="Say something…"
+           onkeydown="if(event.key==='Enter')startChat()"/>
+    <button onclick="startChat()">Send</button>
 </footer>
+
 <script>
     let eventSource = null;
     let audioQueue = [];
     let playing = false;
     let currentAIBubble = null;
+    let typingQueue = [];
+    let typing = false;
 
-    /* 用户 / AI 气泡 */
     function appendMessage(text, cls) {
         const div = document.createElement("div");
         div.className = "msg " + cls;
         div.innerText = text;
-        document.getElementById("chat").appendChild(div);
+        chat.appendChild(div);
         div.scrollIntoView({behavior:"smooth"});
     }
 
-    /* AI 流式追加文字（关键） */
-    function appendAIIncremental(text) {
+    function ensureAIBubble() {
         if (!currentAIBubble) {
             currentAIBubble = document.createElement("div");
-            currentAIBubble.className = "msg ai";
-            currentAIBubble.innerText = "TA：";
-            document.getElementById("chat").appendChild(currentAIBubble);
+            currentAIBubble.className = "msg ai cursor";
+            currentAIBubble.innerText = "";
+            chat.appendChild(currentAIBubble);
         }
-        currentAIBubble.innerText += text;
-        currentAIBubble.scrollIntoView({behavior:"smooth"});
     }
 
-    /* 音频顺序播放（不打断） */
+    function enqueueText(text) {
+        typingQueue.push(...text);
+        if (!typing) typeNextChar();
+    }
+
+    /* Gemini 逐字 + 呼吸节奏 */
+    function typeNextChar() {
+        if (typingQueue.length === 0) {
+            typing = false;
+            return;
+        }
+        typing = true;
+        ensureAIBubble();
+
+        const ch = typingQueue.shift();
+        currentAIBubble.innerText += ch;
+        chat.scrollTop = chat.scrollHeight;
+
+        let delay = 28;
+        if ("，。！？".includes(ch)) delay = 200;
+
+        setTimeout(typeNextChar, delay);
+    }
+
     function playNextAudio() {
         if (audioQueue.length === 0) {
             playing = false;
@@ -154,14 +207,6 @@
         audio.play();
     }
 
-    /* 情绪条（暂时固定 happy，不影响展示） */
-    function setEmotion(emotion) {
-        const bar = document.getElementById("emotionBar");
-        bar.className = "";
-        bar.classList.add("emotion-" + (emotion || "happy"));
-    }
-
-    /* 发起聊天 */
     function startChat() {
         const msgInput = document.getElementById("msg");
         const msg = msgInput.value.trim();
@@ -172,42 +217,34 @@
 
         if (eventSource) eventSource.close();
         currentAIBubble = null;
+        typingQueue = [];
         audioQueue = [];
         playing = false;
 
         const url =
-            "http://localhost/api/lover/chat-stream" +
+            "http://localhost/api/lover/chat-stream1" +
             "?userId=1&characterId=1&scenarioId=1" +
             "&voice=" + encodeURIComponent(document.getElementById("voice").value) +
             "&message=" + encodeURIComponent(msg);
 
         eventSource = new EventSource(url);
 
-        /* ✅ 正确监听文字事件 */
         eventSource.addEventListener("text", e => {
-            appendAIIncremental(e.data);
-            setEmotion("happy"); // 先固定，后面再接情绪算法
+            enqueueText(e.data);
         });
 
-        /* ✅ 正确监听音频 */
         eventSource.addEventListener("audio", e => {
             audioQueue.push("data:audio/wav;base64," + e.data);
             if (!playing) playNextAudio();
         });
 
         eventSource.addEventListener("end", () => {
-            currentAIBubble = null;
+            if (currentAIBubble)
+                currentAIBubble.classList.remove("cursor");
             eventSource.close();
-            eventSource = null;
         });
-
-        eventSource.onerror = () => {
-            eventSource.close();
-            eventSource = null;
-        };
     }
 </script>
-
 
 </body>
 </html>

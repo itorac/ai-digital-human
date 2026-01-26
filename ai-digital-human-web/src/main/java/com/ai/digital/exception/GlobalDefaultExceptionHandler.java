@@ -1,6 +1,7 @@
 package com.ai.digital.exception;
 import com.ai.digital.common.exception.BusinessException;
 import com.ai.digital.common.response.ResultResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
@@ -15,14 +16,14 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalDefaultExceptionHandler {
 
-    /**
-     * 处理所有未捕获的异常
-     */
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ResultResponse<?> handleException(Exception ex) {
-        log.error("系统异常:", ex);
-        return ResultResponse.fail("系统异常: " + ex.getMessage());
+    public Object handle(Exception e, HttpServletRequest request) {
+        String accept = request.getHeader("Accept");
+        if (accept != null && accept.contains("text/event-stream")) {
+            // SSE 请求，不返回 JSON
+            throw new RuntimeException(e); // Controller 会捕获
+        }
+        return ResultResponse.fail(e.getMessage());
     }
 
     /**

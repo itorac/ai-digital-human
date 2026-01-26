@@ -9,9 +9,12 @@ import com.ai.digital.service.scenario.VirtualLoverService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import reactor.core.publisher.Flux;
 
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
@@ -110,18 +113,8 @@ public class VirtualLoverController {
                             .name("text")
                             .data(segment));
 
-                    String processedText = EmotionTextProcessor.process(segment);
-
-                    String ssml = SsmlBuilder.build(
-                            processedText,
-                            voice,
-                            "calm",
-                            "-8%",
-                            "+4Hz"
-                    );
-
                     // TTS
-                    byte[] audioBytes = virtualLoverService.generateTTS(ssml, voice);
+                    byte[] audioBytes = virtualLoverService.generateTTS(segment, voice);
                     String audioBase64 = Base64.getEncoder().encodeToString(audioBytes);
 
                     // 发音频
@@ -139,4 +132,88 @@ public class VirtualLoverController {
         }).start();
         return emitter;
     }
+
+
+    @GetMapping(value = "/chat-stream1", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chatStream1(ChatRequest request) {
+        SseEmitter emitter = new SseEmitter(0L);
+
+        new Thread(() -> {
+            try {
+                // 你的原本逻辑
+                Long userId = request.getUserId();
+                Long characterId = request.getCharacterId();
+                Long scenarioId = request.getScenarioId();
+                String message = request.getMessage();
+                String voice = request.getVoice();
+
+                virtualLoverService.createChat(userId, characterId, scenarioId, "user", message);
+
+                List<ChatHistory> history = virtualLoverService.getChatHistory(userId, characterId, scenarioId, 20);
+
+                List<String> segments = virtualLoverService.generateAIResponseStream(
+                        userId, characterId, scenarioId, message, history
+                );
+
+                for (String segment : segments) {
+                    // 文字清理
+                    segment = segment.replaceAll("\\*+", "")
+                            .replaceAll("陪你睡|抱着你|在你怀里|做爱|性交|啪啪|体外射|sm|SM|屁股|胸部|奶|乳|屁",
+                                    "我会陪你慢慢放松");
+
+                    virtualLoverService.createChat(userId, characterId, scenarioId, "ai", segment);
+
+                    // 发文字
+                    emitter.send(SseEmitter.event().name("text").data(segment));
+
+                    try {
+                        // 发 TTS
+                        byte[] audioBytes = virtualLoverService.generateTTS(segment, voice);
+                        String audioBase64 = Base64.getEncoder().encodeToString(audioBytes);
+                        emitter.send(SseEmitter.event().name("audio").data(audioBase64));
+                    } catch (Exception ttsEx) {
+                        // ⚠️ SSE 发 error 事件，不 throw
+                        emitter.send(SseEmitter.event().name("error").data("TTS error: " + ttsEx.getMessage()));
+                    }
+
+                    Thread.sleep(200); // 模拟逐段生成
+                }
+
+                emitter.send(SseEmitter.event().name("end").data("done"));
+                emitter.complete();
+
+            } catch (Exception e) {
+                try {
+                    emitter.send(SseEmitter.event().name("error").data("Server error: " + e.getMessage()));
+                } catch (Exception ignored) {}
+                emitter.complete();
+            }
+        }).start();
+
+        return emitter;
+    }
+
+
+    private List<String> splitWithBreathing(String text) {
+        List<String> chunks = new ArrayList<>();
+        StringBuilder buf = new StringBuilder();
+
+        for (char c : text.toCharArray()) {
+            buf.append(c);
+
+            // 自然停顿 or 字数阈值
+            if ("，。！？；".indexOf(c) >= 0 || buf.length() >= 15) {
+                chunks.add(buf.toString());
+                buf.setLength(0);
+            }
+        }
+
+        if (buf.length() > 0) {
+            chunks.add(buf.toString());
+        }
+
+        return chunks;
+    }
+
+
 }
