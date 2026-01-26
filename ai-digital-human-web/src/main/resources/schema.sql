@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS order_db.t_order (
     INDEX idx_user_id(user_id)
 );
 
+-- v1
+
 -- 小说主表
 CREATE TABLE IF NOT EXISTS user_db.novel (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -52,7 +54,7 @@ CREATE TABLE IF NOT EXISTS user_db.chapter (
     INDEX idx_title(title)
 );
 
-
+-- v2
 -- 小说主表（novel）
 CREATE TABLE IF NOT EXISTS novel_db.novel (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -170,6 +172,32 @@ CREATE TABLE IF NOT EXISTS novel_db.novel_memory_vector (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 章节摘要表 用于存储每章生成后的 摘要 + 关键事件
+CREATE TABLE IF NOT EXISTS novel_db.chapter_summary (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    chapter_id BIGINT NOT NULL COMMENT '章节ID',
+    summary TEXT COMMENT '章节摘要（AI生成）',
+    key_events TEXT COMMENT '章节关键事件，JSON或逗号分隔',
+    character_states TEXT COMMENT '本章角色状态，JSON形式存储',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_chapter_id (chapter_id)
+);
+
+-- 角色状态表,如果你希望在整本小说中跟踪每章后 角色状态的变化
+CREATE TABLE IF NOT EXISTS novel_db.character_state (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    novel_id BIGINT NOT NULL,
+    chapter_id BIGINT COMMENT '更新状态的章节ID',
+    character_name VARCHAR(50),
+    mood VARCHAR(50),
+    goal TEXT,
+    relationship TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- 虚拟陪伴
 
 -- 用户表：存储平台用户
 CREATE TABLE IF NOT EXISTS user_db.app_user (
