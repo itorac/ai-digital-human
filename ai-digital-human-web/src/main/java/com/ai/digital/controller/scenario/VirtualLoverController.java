@@ -98,7 +98,7 @@ public class VirtualLoverController {
                 for (String segment : segments) {
                     segment = segment
                             .replaceAll("\\*+", "")
-                            .replaceAll("陪你睡|抱着你|在你怀里", "我会陪你慢慢放松");
+                            .replaceAll("陪你睡|抱着你|在你怀里|做爱|性交|啪啪|体外射|sm|SM|屁股|胸部|奶|乳|屁", "我会陪你慢慢放松");
                     // 保存 AI
                     virtualLoverService.createChat(userId, characterId, scenarioId, "ai", segment);
                     // 发文字
