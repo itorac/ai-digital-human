@@ -1,9 +1,11 @@
 package com.ai.digital.ai.llm;
 
 import com.ai.digital.api.DigitalHumanService;
+import com.ai.digital.dto.PromptMessage;
 import com.ai.digital.common.exception.AiException;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
@@ -16,6 +18,7 @@ import reactor.core.scheduler.Schedulers;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @ConditionalOnProperty(name = "ai.provider", havingValue = "qwen")
 public class QwenDigitalHumanServiceImpl implements DigitalHumanService {
@@ -47,6 +50,32 @@ public class QwenDigitalHumanServiceImpl implements DigitalHumanService {
     @Override
     public String generateResponse(String prompt) {
         return generateContent(prompt);
+    }
+
+    @Override
+    public String generateResponse(List<PromptMessage> messages) {
+        // 1️⃣ 创建消息字符串，将消息拼接成一个完整的文本
+        StringBuilder promptText = new StringBuilder();
+        for (PromptMessage message : messages) {
+            // 根据角色拼接文本，假设每个消息包含 role 和 content 字段
+            promptText.append(message.getRole()).append(": ").append(message.getContent()).append("\n");
+        }
+        // 2️⃣ 调用 Qwen API 获取响应
+        try {
+            return generateQwenResponse(promptText.toString());
+        } catch (Exception e) {
+            log.error("Qwen API call failed", e);
+            throw new RuntimeException("Failed to call Qwen API: " + e.getMessage(), e);
+        }
+    }
+
+    // 方法：调用 Qwen API 生成响应
+    private String generateQwenResponse(String promptText) {
+        // 5️⃣ 使用 chatClient 生成响应
+        return this.chatClient.prompt()
+                .user(promptText)  // 将构建的文本传递给 Qwen API
+                .call()
+                .content();  // 获取 Qwen 的返回内容
     }
 
     @Override

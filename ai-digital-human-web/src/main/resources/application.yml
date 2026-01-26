@@ -108,8 +108,10 @@ ai:
   provider: deepseek
 
 # 是否开启ab评测
-
 prompt.ab: false
+
+#规则
+len.rule: false
 
 mybatis-plus:
   configuration:

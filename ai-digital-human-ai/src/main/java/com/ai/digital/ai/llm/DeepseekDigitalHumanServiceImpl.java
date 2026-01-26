@@ -1,8 +1,10 @@
 package com.ai.digital.ai.llm;
 
 import com.ai.digital.api.DigitalHumanService;
+import com.ai.digital.dto.PromptMessage;
 import com.ai.digital.common.exception.AiException;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +50,34 @@ public class DeepseekDigitalHumanServiceImpl implements DigitalHumanService {
     public String generateResponse(String prompt) {
         try {
             return callDeepseekApi(prompt);
+        } catch (IOException e) {
+            log.error("DeepSeek API call failed", e);
+            throw new RuntimeException("Failed to call DeepSeek: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public String generateResponse(List<PromptMessage> messages) {
+        // 1️⃣ 构建消息列表
+        JSONArray messagesJsonArray = new JSONArray();
+        for (PromptMessage message : messages) {
+            JSONObject messageJson = new JSONObject();
+            // 根据消息的角色决定是 "user" 还是 "assistant"
+            String role = "";
+            if ("user".equalsIgnoreCase(message.getRole())) {
+                role = "user";
+            } else if ("assistant".equalsIgnoreCase(message.getRole())) {
+                role = "assistant";
+            }
+            // 组织消息
+            messageJson.put("role", role);
+            messageJson.put("content", message.getContent());
+            // 添加到消息数组
+            messagesJsonArray.add(messageJson);
+        }
+        // 2️⃣ 调用 DeepSeek API 获取响应
+        try {
+            return callDeepseekApi(messagesJsonArray.toJSONString());
         } catch (IOException e) {
             log.error("DeepSeek API call failed", e);
             throw new RuntimeException("Failed to call DeepSeek: " + e.getMessage(), e);

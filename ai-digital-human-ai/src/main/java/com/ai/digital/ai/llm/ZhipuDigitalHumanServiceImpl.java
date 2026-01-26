@@ -1,7 +1,10 @@
 package com.ai.digital.ai.llm;
 
 import com.ai.digital.api.DigitalHumanService;
+import com.ai.digital.dto.PromptMessage;
 import com.ai.digital.common.exception.AiException;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
@@ -105,6 +108,38 @@ public class ZhipuDigitalHumanServiceImpl implements DigitalHumanService {
             return callZhipuApi(prompt);
         } catch (IOException e) {
             throw new AiException("Failed to call Zhipu (sync): " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public String generateResponse(List<PromptMessage> messages) {
+        // 1️⃣ 构建消息列表
+        JSONArray messagesJsonArray = new JSONArray();
+        for (PromptMessage message : messages) {
+            JSONObject messageJson = new JSONObject();
+
+            // 根据消息的角色决定是 "user" 还是 "assistant"
+            String role = "";
+            if ("user".equalsIgnoreCase(message.getRole())) {
+                role = "user";
+            } else if ("assistant".equalsIgnoreCase(message.getRole())) {
+                role = "assistant";
+            }
+
+            // 组织消息
+            messageJson.put("role", role);
+            messageJson.put("content", message.getContent());
+
+            // 添加到消息数组
+            messagesJsonArray.add(messageJson);
+        }
+
+        // 2️⃣ 调用 Zhipu API 获取响应
+        try {
+            return callZhipuApi(messagesJsonArray.toJSONString());
+        } catch (IOException e) {
+            log.error("Zhipu API call failed", e);
+            throw new RuntimeException("Failed to call Zhipu: " + e.getMessage(), e);
         }
     }
 

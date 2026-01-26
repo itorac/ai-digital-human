@@ -1,10 +1,16 @@
 package com.ai.digital.api;
 
+import com.ai.digital.dto.PromptMessage;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
 
 public interface DigitalHumanService {
 
     String generateResponse(String prompt);
+
+    // 新接口（推荐）
+    String generateResponse(List<PromptMessage> messages);
 
 
     String getProvider();

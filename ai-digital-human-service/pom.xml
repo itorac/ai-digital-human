@@ -22,5 +22,9 @@
             <groupId>com.ai.digital</groupId>
             <artifactId>ai-digital-human-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.ai.digital</groupId>
+            <artifactId>ai-digital-human-ai</artifactId>
+        </dependency>
     </dependencies>
 </project>

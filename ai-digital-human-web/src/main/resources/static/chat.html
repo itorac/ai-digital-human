@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8"/>
+    <title>虚拟恋人</title>
+
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background: linear-gradient(180deg, #ffe6ea, #f5f5f5);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI";
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部 */
+        header {
+            padding: 14px;
+            text-align: center;
+            background: #ff6b81;
+            color: white;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+
+        /* 情绪条 */
+        #emotionBar {
+            height: 6px;
+            background: #ffb3c1;
+            transition: background 0.3s;
+        }
+        .emotion-happy { background: #ff9aa2; }
+        .emotion-clingy { background: #ffc6d9; }
+        .emotion-angry { background: #ff6b6b; }
+
+        /* 聊天区 */
+        #chat {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .msg {
+            max-width: 72%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            margin-bottom: 10px;
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        .me {
+            align-self: flex-end;
+            background: #4f93ff;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai {
+            align-self: flex-start;
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+        }
+
+        /* 底部 */
+        footer {
+            padding: 10px;
+            background: white;
+            display: flex;
+            align-items: center;
+            border-top: 1px solid #ddd;
+        }
+
+        select, input {
+            margin-right: 6px;
+            padding: 8px;
+            font-size: 14px;
+        }
+
+        input {
+            flex: 1;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        button {
+            background: #ff6b81;
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>💖 TA 正在陪着你</header>
+<div id="emotionBar" class="emotion-happy"></div>
+
+<div id="chat"></div>
+
+<footer>
+    <select id="voice">
+        <option value="zh-CN-YunxiaNeural">温柔女声</option>
+        <option value="zh-CN-YunyangNeural">低沉男声</option>
+    </select>
+    <input id="msg" placeholder="对 TA 说点什么…"
+           onkeydown="if(event.key==='Enter'){startChat()}"/>
+    <button onclick="startChat()">发送</button>
+</footer>
+<script>
+    let eventSource = null;
+    let audioQueue = [];
+    let playing = false;
+    let currentAIBubble = null;
+
+    /* 用户 / AI 气泡 */
+    function appendMessage(text, cls) {
+        const div = document.createElement("div");
+        div.className = "msg " + cls;
+        div.innerText = text;
+        document.getElementById("chat").appendChild(div);
+        div.scrollIntoView({behavior:"smooth"});
+    }
+
+    /* AI 流式追加文字（关键） */
+    function appendAIIncremental(text) {
+        if (!currentAIBubble) {
+            currentAIBubble = document.createElement("div");
+            currentAIBubble.className = "msg ai";
+            currentAIBubble.innerText = "TA：";
+            document.getElementById("chat").appendChild(currentAIBubble);
+        }
+        currentAIBubble.innerText += text;
+        currentAIBubble.scrollIntoView({behavior:"smooth"});
+    }
+
+    /* 音频顺序播放（不打断） */
+    function playNextAudio() {
+        if (audioQueue.length === 0) {
+            playing = false;
+            return;
+        }
+        playing = true;
+        const audio = new Audio(audioQueue.shift());
+        audio.onended = playNextAudio;
+        audio.play();
+    }
+
+    /* 情绪条（暂时固定 happy，不影响展示） */
+    function setEmotion(emotion) {
+        const bar = document.getElementById("emotionBar");
+        bar.className = "";
+        bar.classList.add("emotion-" + (emotion || "happy"));
+    }
+
+    /* 发起聊天 */
+    function startChat() {
+        const msgInput = document.getElementById("msg");
+        const msg = msgInput.value.trim();
+        if (!msg) return;
+        msgInput.value = "";
+
+        appendMessage("你：" + msg, "me");
+
+        if (eventSource) eventSource.close();
+        currentAIBubble = null;
+        audioQueue = [];
+        playing = false;
+
+        const url =
+            "http://localhost/api/lover/chat-stream" +
+            "?userId=1&characterId=1&scenarioId=1" +
+            "&voice=" + encodeURIComponent(document.getElementById("voice").value) +
+            "&message=" + encodeURIComponent(msg);
+
+        eventSource = new EventSource(url);
+
+        /* ✅ 正确监听文字事件 */
+        eventSource.addEventListener("text", e => {
+            appendAIIncremental(e.data);
+            setEmotion("happy"); // 先固定，后面再接情绪算法
+        });
+
+        /* ✅ 正确监听音频 */
+        eventSource.addEventListener("audio", e => {
+            audioQueue.push("data:audio/wav;base64," + e.data);
+            if (!playing) playNextAudio();
+        });
+
+        eventSource.addEventListener("end", () => {
+            currentAIBubble = null;
+            eventSource.close();
+            eventSource = null;
+        });
+
+        eventSource.onerror = () => {
+            eventSource.close();
+            eventSource = null;
+        };
+    }
+</script>
+
+
+</body>
+</html>

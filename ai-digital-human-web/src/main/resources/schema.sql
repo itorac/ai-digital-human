@@ -169,3 +169,69 @@ CREATE TABLE IF NOT EXISTS novel_db.novel_memory_vector (
     embedding CLOB COMMENT '向量JSON',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+
+-- 用户表：存储平台用户
+CREATE TABLE IF NOT EXISTS user_db.app_user (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '用户ID',
+    username VARCHAR(50) NOT NULL COMMENT '用户名',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
+);
+
+-- 角色表：用户自定义角色
+CREATE TABLE IF NOT EXISTS user_db.lover_character (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '角色ID',
+    user_id BIGINT NOT NULL COMMENT '所属用户ID',
+    name VARCHAR(50) NOT NULL COMMENT '角色名',
+    gender VARCHAR(10) COMMENT '性别，如 male/female',
+    personality VARCHAR(255) COMMENT '性格描述',
+    description TEXT COMMENT '角色详细描述或背景'
+);
+
+-- 场景/剧情表
+CREATE TABLE IF NOT EXISTS user_db.story_scenario (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '场景ID',
+    name VARCHAR(50) NOT NULL COMMENT '场景名称',
+    description TEXT COMMENT '场景描述或剧情背景'
+);
+
+-- 对话历史表：存储用户与AI的对话内容
+CREATE TABLE IF NOT EXISTS user_db.chat_history (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '对话ID',
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    character_id BIGINT NOT NULL COMMENT '角色ID',
+    scenario_id BIGINT COMMENT '场景ID',
+    role ENUM('user','ai') NOT NULL COMMENT '对话角色：用户/AI',
+    content TEXT NOT NULL COMMENT '对话内容',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
+);
+
+-- 用户自定义提示词模板
+CREATE TABLE IF NOT EXISTS user_db.prompt_template (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '模板ID',
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    character_id BIGINT NOT NULL COMMENT '角色ID',
+    name VARCHAR(50) NOT NULL COMMENT '模板名称',
+    template TEXT NOT NULL COMMENT '提示词模板内容',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
+);
+
+-- TTS 音频表
+-- 用于存储 AI 回复对应的语音信息（支持缓存、回放、复用）
+CREATE TABLE IF NOT EXISTS user_db.tts_audio (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    chat_id BIGINT COMMENT '关联的聊天记录ID（chat_history.id）',
+    voice VARCHAR(50) COMMENT '使用的语音类型，如 zh-CN-YunxiaNeural',
+    audio_url VARCHAR(255) COMMENT '语音存储地址（可为本地路径 / OSS / CDN URL）',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
+);
+
+-- 角色情绪状态表
+-- 用于记录用户与某个角色之间的长期情绪值（-100 ~ 100）
+CREATE TABLE IF NOT EXISTS user_db.emotion_state (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键ID',
+    user_id BIGINT COMMENT '用户ID',
+    character_id BIGINT COMMENT '角色ID',
+    emotion_value INT COMMENT '情绪值，范围 -100（极度生气）~ 100（极度亲密）',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '最后更新时间'
+);
