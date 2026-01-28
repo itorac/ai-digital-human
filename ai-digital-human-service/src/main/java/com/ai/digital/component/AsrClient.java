@@ -57,6 +57,7 @@ public class AsrClient {
                 }
 
                 // 解析 JSON 响应
+                assert response.body() != null;
                 String responseBody = response.body().string();
                 JsonNode jsonNode = objectMapper.readTree(responseBody);
 
